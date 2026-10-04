@@ -1,6 +1,10 @@
 # instagram-data-architecture
-jsonwebtoken : generation tokens 
-mongodb : mongodb 
+
+jsonwebtoken : generation tokens
+mongodb : mongodb
 mongoose : interation with it
-bcryptjs : hashing 
-cors : cros orgin , request comming from different origins 
+bcryptjs : hashing
+cors : cros orgin , request comming from different origins
+
+sequalize : postgres in js
+
