@@ -1,0 +1,47 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL") // Points to your physical sqlite file
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                  Int               @id @default(autoincrement())
+  username            String?           @unique
+  bio                 String?
+  profile_picture_url String?
+
+  // Relations mapping to your other tables
+  profile             Profile?
+  login_credentials   LoginCredentials?
+
+  // delete process
+  // is_deleted          Boolean?          @default(false)
+  @@map("users")
+}
+
+model Profile {
+  user_id        Int      @unique
+  account_status String   @default("active")
+  is_private     Boolean  @default(false)
+  user_role      String   @default("user")
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt // Prisma handles auto-updating timestamps automatically!
+
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("profile")
+}
+
+model LoginCredentials {
+  user_id      Int      @unique
+  email        String   @unique
+  password     String
+  phone_number String?
+
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("login_credentials")
+}

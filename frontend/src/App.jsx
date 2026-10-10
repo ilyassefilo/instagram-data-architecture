@@ -1,8 +1,41 @@
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import {
+  storeToken,
+  getToken,
+  deleteToken,
+  decodeToken,
+} from "./utils/tokenOp";
+import {BACKEND_URL} from "./constants/constants"
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: (
+      <div className="">
+        <h1 className="text-4xl">Main Page</h1>
+      </div>
+    ),
+    // TODO : this will be implemented after .
+    //  errorElement: <NotFound />,
+  },])
+/*
+BASIC TESTS FOR TOKENS 
+console.log(
+  storeToken(
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6ImRhbnRlXzMiLCJwaG9uZV9udW1iZXIiOiIwNzA3MzM2MzczIiwiaWF0IjoxNzkxNjA0MDQ4LCJleHAiOjE3OTE2MDc2NDh9.lUseBShany1vgBh3yUWAiX2-8g_V5mTMkYIHs7CVeGY"
+  ),
+);
+console.log(decodeToken());
+*/
+console.log(BACKEND_URL);
 const App = () => {
   return (
-    <main className="">
-      <h1 className="text-7xl">Welcome to this Big Step In Dev World.</h1>
-    </main>
+    <div
+      className="w-screen p-4 min-h-screen font-main bg-bg-primary text-text-primary 
+    relative overflow-x-hidden"
+    >
+      <RouterProvider router={router} />
+    </div>
   );
 };
 
