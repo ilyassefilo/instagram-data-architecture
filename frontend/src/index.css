@@ -1,1 +1,38 @@
+@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap');
 @import "tailwindcss";
+
+@theme {
+    /* Font Family (Instagram's default typography stack) */
+    --font-main: Jost, sans-serif;
+
+    /* Backgrounds & Surfaces */
+    --color-bg-primary: #000000;
+    /* Main dark background */
+    --color-bg-secondary: #121212;
+    /* Cards, modals, and sidebar background */
+    --color-bg-tertiary: #262626;
+    /* Input fields and hover states */
+
+    /* Text Colors */
+    --color-text-primary: #f5f5f5;
+    /* Main text */
+    --color-text-secondary: #a8a8a8;
+    /* Subtext, timestamps, and captions */
+
+    /* Buttons & Gradient Accents */
+    --gradient-instagram: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    --color-button-primary: #0095f6;
+    /* Default action button blue */
+    --color-button-hover: #1877f2;
+    /* Button hover state */
+
+    /* Close Friends & Online Indicators */
+    --color-close-friends: #23c552;
+    /* Instagram Close Friends / Online green */
+    --color-online-badge: #23c552;
+    /* Status indicator */
+
+    /* Borders & Dividers */
+    --color-border: #262626;
+    /* Subtle borders */
+}
