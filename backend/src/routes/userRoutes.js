@@ -1,7 +1,53 @@
 import express from "express";
 import prisma from "../config/db.sql.js";
 import bcrypt from "bcryptjs";
+import generateToken from "../utils/generateToken.js"
+
 const router = express.Router();
+
+router.post("/login", async (req, res) => {
+  const { username, password } = req.body ?? {};
+
+  if (typeof username !== "string" || username.trim()==="" 
+       || typeof password !== "string" || password === "" ){
+    return res.status(400).json({
+      message: "Username and password are required."
+    });
+  }
+
+  try{
+    const user = await prisma.user.findUnique({
+      where: {username: username},
+      include: { login_credentials: true }
+    })
+    if (!user || !user.login_credentials){
+      return res.status(401).json({
+        message: "Invalid username or password."
+      })
+    }
+
+    const isMatch = await bcrypt.compare(password, user.login_credentials.password)
+    if (!isMatch){
+      return res.status(401).json({
+        message: "Invalid username or password."
+      })
+    }
+
+    const payload = {id : user.id, username: user.username};
+    const token = generateToken(payload);
+    return res.status(200).json({
+       token
+    });
+  }catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        message: "Unable to log in."
+      });
+  }
+
+});
+
+
 
 // RETREIVE SEPEFIC USER   -> DONE
 router.get("/:id", async (req, res) => {
