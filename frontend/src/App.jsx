@@ -1,3 +1,4 @@
+import Login from "./pages/Login";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import {
   storeToken,
@@ -17,7 +18,12 @@ const router = createBrowserRouter([
     ),
     // TODO : this will be implemented after .
     //  errorElement: <NotFound />,
-  },])
+  },
+  {
+    path: "/login",
+    element: <Login />,
+  },
+]);
 /*
 BASIC TESTS FOR TOKENS 
 console.log(
