@@ -5,10 +5,12 @@ import bcrypt from "bcryptjs";
 import generateToken from "./utils/generateToken.js";
 // Import the nesseray routes
 import userRoutes from "./routes/userRoutes.js";
+import postRoutes from "./routes/postRoutes.js";
 // import authRoutes from "./routes/authRoutes.js"
 
 // Initial Middlewares (Interceptors)
 const app = express();
+
 app.use(cors());
 app.use(express.json());
 
@@ -43,6 +45,8 @@ app.post("/upload", uploadVideoMiddleware, async (req, res) => {
     return res.status(500).json({ error: error.message });
   }
 });
+
+app.use("/posts", postRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
