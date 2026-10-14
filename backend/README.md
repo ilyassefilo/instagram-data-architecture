@@ -19,6 +19,4 @@ the empty model files are filled, following the Mongo DB diagram (data/Mongo DB.
 * mediaItem : url , kind ("image" or "video") , thumbnail_url , width , height , duration_seconds (videos only). its a schema not a model, its meant to be embedded inside the post media like the diagram says
 
 ### Updates from Rayane
-* nosql models are now correct and complete (rayane)
-* db.nosql.js is not imported anywhere yet, so mongo is not yet connected, it can be imported in app.js
 * user ids in sql are int, but in nosql, they are stored as 'string' in mongo, so when saving, it needs to be converted before saving (String(user.id))
