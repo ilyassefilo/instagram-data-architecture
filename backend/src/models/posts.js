@@ -1,4 +1,4 @@
-import mongoose from "../../config/db.nosql";
+import mongoose from "../config/db.nosql.js";
 
 const postsSchema = new mongoose.Schema({
   author_id: { type: String, required: true },
@@ -6,7 +6,8 @@ const postsSchema = new mongoose.Schema({
   caption: { type: String, required: false },
   media: { type: [String] , required: false }, // Embedded media items[cite: 1]
   created_at: { type: Date, required: true , default: Date.now },
-  updated_at: { type: Date, required: false , default: Date.now }
+  updated_at: { type: Date, required: false , default: Date.now },
+  is_deleted : {type: Boolean, required: true, default: false}
 }, { versionKey: false });
 
 const Post = mongoose.model("Post", postsSchema);
