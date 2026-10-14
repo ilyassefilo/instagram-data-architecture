@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { APP_LOGO, BACKEND_URL } from "../constants/constants";
 import { FiEye, FiEyeOff } from "react-icons/fi";
+import Button, { WidgetButton } from "../components/Button";
 
 const Login = () => {
   const [username, setUsername] = useState("");
@@ -83,7 +84,7 @@ const handleSubmit = async (e) => {
       </div>
 
       {/* RIGHT SIDE: Login form */}
-      <div className="w-full lg:w-1/2 bg-bg-secondary flex items-center justify-center p-8">
+      <div className="w-full max-sm:h-screen lg:w-1/2 bg-bg-secondary flex items-center justify-center p-8">
 
         <form
           onSubmit={handleSubmit}
@@ -117,15 +118,12 @@ const handleSubmit = async (e) => {
             className="w-full p-4 pr-12 bg-bg-tertiary border border-border rounded-xl"
           />
 
-          <button
-            type="button"
+          <WidgetButton
+            icon={showPassword ? FiEyeOff : FiEye}
             onClick={() => setShowPassword(!showPassword)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            aria-pressed={showPassword}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary cursor-pointer"
-          >
-            {showPassword ? <FiEyeOff size={20} /> : <FiEye size={20} />}
-          </button>
+            ariaLabel={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-2 top-1/2 -translate-y-1/2"
+          />
         </div>
 
           {error && (
@@ -133,13 +131,15 @@ const handleSubmit = async (e) => {
               {error}
             </p>
           )}
-          <button
+          
+          <Button
             type="submit"
+            size="lg"
             disabled={loading}
-            className="w-full p-3 bg-button-primary rounded-full font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full rounded-full"
           >
             {loading ? "Logging in..." : "Log in"}
-          </button>
+          </Button>
 
         </form>
 
