@@ -6,7 +6,7 @@ import {
   deleteToken,
   decodeToken,
 } from "./utils/tokenOp";
-import {BACKEND_URL} from "./constants/constants"
+import { BACKEND_URL } from "./constants/constants"
 
 const router = createBrowserRouter([
   {
@@ -14,6 +14,7 @@ const router = createBrowserRouter([
     element: (
       <div className="">
         <h1 className="text-4xl">Main Page</h1>
+        <a href="/login">Login</a>
       </div>
     ),
     // TODO : this will be implemented after .
@@ -37,7 +38,8 @@ console.log(BACKEND_URL);
 const App = () => {
   return (
     <div
-      className="w-screen p-4 min-h-screen font-main bg-bg-primary text-text-primary 
+      className="w-screen min-h-screen font-main 
+      bg-bg-primary text-text-primary 
     relative overflow-x-hidden"
     >
       <RouterProvider router={router} />

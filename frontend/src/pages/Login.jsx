@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BACKEND_URL } from "../constants/constants";
 import { FiEye, FiEyeOff } from "react-icons/fi";
+import Button, { WidgetButton } from "../components/Button";
 
 const Login = () => {
   const [username, setUsername] = useState("");
@@ -97,7 +98,7 @@ const handleSubmit = async (e) => {
       </div>
 
       {/* RIGHT SIDE: Login form */}
-      <div className="w-full lg:w-[38%] bg-[#1f1f21] flex items-center justify-center p-8">
+      <div className="w-full max-sm:h-screen lg:w-1/2 bg-bg-secondary flex items-center justify-center p-8">
 
         <form
           onSubmit={handleSubmit}
@@ -119,42 +120,40 @@ const handleSubmit = async (e) => {
             className="w-full px-4 py-3.5 bg-[#222224] border border-[#545456] rounded-2xl placeholder:text-text-secondary focus:outline-none focus:border-text-secondary"
           />
 
-          <div className="relative w-full">
-            <input
-              type={showPassword ? "text" : "password"}
-              name="password"
-              aria-label="Password"
-              autoComplete="current-password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3.5 pr-12 bg-[#222224] border border-[#545456] rounded-2xl placeholder:text-text-secondary focus:outline-none focus:border-text-secondary"
-            />
+        <div className="relative w-full">
+          <input
+            type={showPassword ? "text" : "password"}
+            name="password"
+            aria-label="Password"
+            autoComplete="current-password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full p-4 pr-12 bg-bg-tertiary border border-border rounded-xl"
+          />
 
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              aria-pressed={showPassword}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary cursor-pointer"
-            >
-              {showPassword ? <FiEyeOff size={20} /> : <FiEye size={20} />}
-            </button>
-          </div>
+          <WidgetButton
+            icon={showPassword ? FiEyeOff : FiEye}
+            onClick={() => setShowPassword(!showPassword)}
+            ariaLabel={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-2 top-1/2 -translate-y-1/2"
+          />
+        </div>
 
           {error && (
             <p className="text-red-500 text-sm text-center" role="alert">
               {error}
             </p>
           )}
-
-          <button
+          
+          <Button
             type="submit"
+            size="lg"
             disabled={loading}
-            className="w-full mt-2 py-2.5 bg-button-primary hover:bg-button-hover rounded-full font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full rounded-full"
           >
             {loading ? "Logging in..." : "Log in"}
-          </button>
+          </Button>
 
           <Link
             to="/register"

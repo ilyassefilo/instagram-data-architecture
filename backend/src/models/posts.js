@@ -6,7 +6,8 @@ const postsSchema = new mongoose.Schema({
   caption: { type: String, required: false },
   media: { type: [String], required: false }, 
   created_at: { type: Date, required: true , default: Date.now },
-  updated_at: { type: Date, required: false , default: Date.now }
+  updated_at: { type: Date, required: false , default: Date.now },
+  is_deleted : {type: Boolean, required: true, default: false}
 }, { versionKey: false });
 
 const Post = mongoose.model("Post", postsSchema);
