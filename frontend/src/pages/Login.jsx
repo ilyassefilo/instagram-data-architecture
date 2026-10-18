@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { APP_LOGO, BACKEND_URL } from "../constants/constants";
+import { Link } from "react-router-dom";
+import { BACKEND_URL } from "../constants/constants";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import Button, { WidgetButton } from "../components/Button";
 
@@ -64,21 +65,34 @@ const handleSubmit = async (e) => {
     <div className="min-h-screen flex flex-col lg:flex-row">
 
       {/* LEFT SIDE: Branding and promotional content */}
-      <div className="hidden lg:flex lg:w-1/2 bg-bg-primary flex-col p-10 border-r border-border">
+      <div className="hidden lg:flex lg:w-[62%] bg-[#0d1113] flex-col p-12 border-r border-[#4d4c50]">
 
         <img
-          src={APP_LOGO}
+          src="/login-logo.webp"
           alt="Instagram"
-          className="w-14"
+          width="60"
+          height="60"
+          className="w-15 h-15"
         />
 
-        <div className="flex-1 flex flex-col items-center justify-center gap-8">
-          <h1 className="text-4xl text-center leading-relaxed">
-            See everyday moments from your
-            <span className="text-pink-500"> close friends.</span>
+        <div className="flex flex-col items-center gap-10 mt-12">
+          <h1 className="text-5xl text-center leading-snug">
+            See everyday moments from
+            <br />
+            your{" "}
+            <span className="bg-linear-to-r from-[#f09433] via-[#dc2743] to-[#bc1888] bg-clip-text text-transparent">
+              close friends.
+            </span>
           </h1>
 
-          {/* Promotional image will go here */}
+          <img
+            src="/login-hero.webp"
+            alt=""
+            width="760"
+            height="642"
+            decoding="async"
+            className="w-full max-w-140 h-auto"
+          />
         </div>
 
       </div>
@@ -88,22 +102,22 @@ const handleSubmit = async (e) => {
 
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-sm flex flex-col gap-4"
-    >
+          className="w-full max-w-md flex flex-col gap-2.5"
+        >
 
-          <h2 className="text-xl font-bold mb-2">
-            Log into Instagram
+          <h2 className="text-base font-medium mb-3">
+            Log in to Instagram
           </h2>
 
           <input
             type="text"
             name="username"
-            aria-label="Username"
+            aria-label="Mobile number, username or email address"
             autoComplete="username"
-            placeholder="Username"
+            placeholder="Mobile number, username or email address"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="w-full p-4 bg-bg-tertiary border border-border rounded-xl"
+            className="w-full px-4 py-3.5 bg-[#222224] border border-[#545456] rounded-2xl placeholder:text-text-secondary focus:outline-none focus:border-text-secondary"
           />
 
         <div className="relative w-full">
@@ -140,6 +154,13 @@ const handleSubmit = async (e) => {
           >
             {loading ? "Logging in..." : "Log in"}
           </Button>
+
+          <Link
+            to="/register"
+            className="w-full py-2.5 border border-[#68aaf7] text-[#68aaf7] hover:bg-[#68aaf7]/10 rounded-full font-medium text-center"
+          >
+            Create new account
+          </Link>
 
         </form>
 
