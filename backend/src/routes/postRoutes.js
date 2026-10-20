@@ -29,7 +29,6 @@ router.get("/:id", async(req, res) => {
         return res.json(post);
 
     }catch (error){
-        console.error(error);
         return res.status(500).json({
             message: "Unable to retrieve post."
         })
@@ -88,7 +87,6 @@ router.post("/", authMiddleWare, async(req, res) => {
         return res.status(201).json(newPost)
 
     }catch (error){
-        console.error(error);
         return res.status(500).json({
             message: "Unable to create post."
         })
@@ -159,7 +157,6 @@ router.put("/:id", authMiddleWare, async(req, res) => {
         return res.status(200).json(post);
 
     }catch (error){
-        console.error(error);
         return res.status(500).json({
             message: "Unable to update post."
         })
@@ -203,7 +200,6 @@ router.delete("/:id", authMiddleWare, async(req, res) =>{
         })
 
     }catch (error) {
-        console.error(error);
         return res.status(500).json({
             message: "Unable to delete post."
         })
