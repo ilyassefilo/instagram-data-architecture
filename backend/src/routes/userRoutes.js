@@ -2,6 +2,8 @@ import express from "express";
 import prisma from "../config/db.sql.js";
 import bcrypt from "bcryptjs";
 import generateToken from "../utils/generateToken.js"
+import Follow from "../models/follow.js"
+import authMiddleWare from "../middleware/authMiddleWare.js"
 
 const router = express.Router();
 
@@ -39,7 +41,6 @@ router.post("/login", async (req, res) => {
        token
     });
   }catch (error) {
-      console.error(error);
       return res.status(500).json({
         message: "Unable to log in."
       });
@@ -47,12 +48,154 @@ router.post("/login", async (req, res) => {
 
 });
 
+//Follow route
+
+router.post("/:id/follow", authMiddleWare, async(req, res) => {
+  const followerId = req.user.id;
+  const followingId = Number(req.params.id);
+
+  if (!Number.isSafeInteger(followingId) || followingId <= 0){
+    return res.status(400).json({
+      message: "Invalid target user ID."
+    });
+  }
+
+  if (!Number.isSafeInteger(followerId) || followerId <= 0){
+    return res.status(401).json({
+      message: "Invalid authenticated user."
+    });
+  }
+
+  if (followerId === followingId){
+    return res.status(400).json({
+      message: "You cannot follow yourself."
+    });
+  }
+
+  try{
+    const follower = await prisma.user.findUnique({
+      where:{ id: followerId }
+    });
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id: followingId },
+      include: { profile: true }
+    });
+
+    if (!follower){
+      return res.status(401).json({
+        message: "Invalid authenticated user."
+      });
+    }
+
+    if (!targetUser){
+      return res.status(404).json({
+        message: "Target user not found."
+      });
+    }
+
+    const existingFollow = await Follow.findOne(
+        {follower_id: String(followerId),
+      following_id: String(followingId)});
+    
+    if (existingFollow){
+      return res.status(409).json({
+        message: "Follow relationship already exists."
+      });
+    }
+
+    if (!targetUser.profile){
+      return res.status(409).json({
+        message: "Target profile is unavailable."
+      });
+    }
+
+    const status = targetUser.profile.is_private
+    ? "pending"
+    : "accepted";
+
+    const newFollow = await Follow.create({
+      follower_id: String(followerId),
+      following_id: String(followingId),
+      status,
+      accepted_at: status === "accepted" ? new Date() : undefined
+    });
+
+    return res.status(201).json({
+      newFollow
+    });
+
+  }catch (error){
+    if (error.code === 11000){
+      return res.status(409).json({
+        message: "Follow relationship already exists."
+      })
+    }
+
+    return res.status(500).json({
+      message: "Unable to follow user."
+    });
+  }
+
+})
+
+//Unfollow route
+router.delete("/:id/follow", authMiddleWare, async(req, res)=> {
+  const followerId = req.user.id;
+  const followingId = Number(req.params.id);
+
+  if (!Number.isSafeInteger(followingId) || followingId <= 0){
+    return res.status(400).json({
+      message: "Invalid target user ID."
+    });
+  }
+
+  if (!Number.isSafeInteger(followerId) || followerId <= 0){
+    return res.status(401).json({
+      message: "Invalid authenticated user."
+    });
+  }
+
+  if (followerId === followingId){
+    return res.status(400).json({
+      message: "You cannot unfollow yourself."
+    });
+  }
+  try{
+    const authenticated_user = await prisma.user.findUnique({
+      where:{ id: followerId }
+    });
+
+    if(!authenticated_user){
+      return res.status(401).json({
+        message: "Invalid authenticated user."
+      });
+    }
+
+    const deletedFollow = await Follow.findOneAndDelete({
+      follower_id: String(followerId),
+      following_id: String(followingId)
+    });
+
+    if (!deletedFollow){
+      return res.status(404).json({
+        message: "Follow relationship not found."
+      });
+    }
+    return res.status(200).json({
+      message: "Follow relationship removed."
+    });
+  }catch (error){
+    return res.status(500).json({
+      message: "Unable to unfollow user."
+    });
+  }
+})
 
 
 // RETREIVE SEPEFIC USER   -> DONE
 router.get("/:id", async (req, res) => {
   const { id } = req.params;
-  console.log(id);
   try {
   const user = await prisma.profile.findFirst({
     where: {
