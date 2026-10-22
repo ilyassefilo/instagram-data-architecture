@@ -75,20 +75,22 @@ function ProfileContent({ userId, loggedInUserId }) {
     return () => controller.abort();
   }, [userId]);
 
-  function handleFollowChange(isFollowing) {
+  function handleFollowChange(nextStatus) {
     setProfile((currentProfile) => {
       if (
         !currentProfile ||
-        currentProfile.is_following === isFollowing
+        currentProfile.follow_status === nextStatus
       ) {
         return currentProfile;
       }
 
-      const change = isFollowing ? 1 : -1;
+      const change =
+        Number(nextStatus === "accepted") -
+        Number(currentProfile.follow_status === "accepted");
 
       return {
         ...currentProfile,
-        is_following: isFollowing,
+        follow_status: nextStatus,
         followers_count:
           typeof currentProfile.followers_count === "number"
             ? Math.max(0, currentProfile.followers_count + change)
@@ -119,7 +121,7 @@ function ProfileContent({ userId, loggedInUserId }) {
         <ProfileActions
           profileUserId={userId}
           loggedInUserId={loggedInUserId}
-          initialIsFollowing={profile.is_following}
+          initialFollowStatus={profile.follow_status}
           onFollowChange={handleFollowChange}
         />
       </ProfileHeader>
