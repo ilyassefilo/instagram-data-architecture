@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BACKEND_URL } from "../constants/constants";
+import { storeToken } from "../utils/tokenOp";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import Button, { WidgetButton } from "../components/Button";
 
@@ -24,7 +25,7 @@ const handleSubmit = async (e) => {
   setLoading(true);
 
   try {
-    const response = await fetch(`${BACKEND_URL}/login`, {
+    const response = await fetch(`${BACKEND_URL}/users/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -50,7 +51,14 @@ const handleSubmit = async (e) => {
       return;
     }
 
-    // Temporary: authentication session handling comes later.
+    const token = data?.token;
+
+    if (typeof token !== "string" || token.trim() === "") {
+      setError("Login failed: the server did not return a valid token.");
+      return;
+    }
+
+    storeToken(token);
     setError("");
     console.log("Login request successful!");
 
