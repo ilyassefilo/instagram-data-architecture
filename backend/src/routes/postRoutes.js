@@ -3,6 +3,7 @@ import Post from "../models/posts.js";
 import mongoose from "mongoose";
 import authMiddleWare from "../middleware/authMiddleWare.js";
 import prisma from "../config/db.sql.js";
+import Like from "../models/likes.js";
 
 const router = express.Router();
 
@@ -207,6 +208,7 @@ router.delete("/:id", authMiddleWare, async(req, res) =>{
 
 });
 
+
 // POST /api/posts — Create a post (accepts multipart/form-data for media via the storage middleware, verifies author in SQL, saves post data in NoSQL).
 
 // GET /api/posts — Feed endpoint (fetches recent posts from Mongoose). 
@@ -215,5 +217,124 @@ router.delete("/:id", authMiddleWare, async(req, res) =>{
 // GET /api/posts/:id — Get a specific post with its embedded comments/likes.
 
 // DELETE /api/posts/:id 
+
+// Likes
+router.post("/:id/like", authMiddleWare, async(req, res) => {
+    const {id} = req.params;
+    const userId = req.user.id;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+        return res.status(400).json({
+            message: "Invalid post ID."
+        });
+    }
+
+    if (!Number.isSafeInteger(userId) || userId <= 0){
+        return res.status(401).json({
+        message: "Invalid authenticated user."
+        });
+    }
+
+  try{
+    const user = await prisma.user.findUnique({
+      where:{ id: userId }
+    });
+
+    if (!user){
+      return res.status(401).json({
+        message: "Invalid authenticated user."
+      });
+    }
+
+    const post = await Post.findOne(
+        {_id: id,
+        is_deleted: false});
+
+    if (!post){
+      return res.status(404).json({
+        message: "Post not found."
+      });
+    }
+
+    const newLike = await Like.create({
+      post_id: post._id,
+      user_id: String(userId),
+    });
+
+    return res.status(201).json({
+      newLike
+    });
+    
+  }catch (error){
+    if (error.code === 11000){
+      return res.status(409).json({
+        message: "You have already liked this post."
+      })
+    }
+
+    return res.status(500).json({
+      message: "Unable to like post."
+    });
+  }
+})
+
+// Unlike 
+router.delete("/:id/like",authMiddleWare, async(req, res) =>{
+    const {id} = req.params;
+    const userId = req.user.id;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+        return res.status(400).json({
+            message: "Invalid post ID."
+        });
+    }
+
+    if (!Number.isSafeInteger(userId) || userId <= 0){
+        return res.status(401).json({
+        message: "Invalid authenticated user."
+        });
+    }
+    
+    try{
+        const user = await prisma.user.findUnique({
+        where:{ id: userId }
+        });
+
+        if (!user){
+        return res.status(401).json({
+            message: "Invalid authenticated user."
+        });
+        }
+
+        const post = await Post.findOne(
+            {_id: id,
+            is_deleted: false});
+
+        if (!post){
+        return res.status(404).json({
+            message: "Post not found."
+        });
+        }
+
+        const deletedLike = await Like.findOneAndDelete({
+            post_id: post._id,
+            user_id: String(userId)
+        });
+
+        if (!deletedLike){
+            return res.status(404).json({
+                message: "You have not liked this post."
+            });
+        }
+        return res.status(200).json({
+            message: "Like removed successfully."
+        });
+
+    }catch (error){
+        return res.status(500).json({
+            message: "Unable to unlike post."
+        });
+    }
+})
 
 export default router;
