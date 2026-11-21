@@ -1,4 +1,5 @@
 import Login from "./pages/Login";
+import PostComments from "./pages/PostComments";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import {
   storeToken,
@@ -9,6 +10,10 @@ import {
 import { BACKEND_URL } from "./constants/constants"
 
 const router = createBrowserRouter([
+  {
+    path: "/posts/:postId/comments",
+    element: <PostComments />,
+  },
   {
     path: "/",
     element: (

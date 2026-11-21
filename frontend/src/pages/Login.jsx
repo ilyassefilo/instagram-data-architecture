@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BACKEND_URL } from "../constants/constants";
 import { storeToken } from "../utils/tokenOp";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import Button, { WidgetButton } from "../components/Button";
 
 const Login = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -59,6 +61,11 @@ const handleSubmit = async (e) => {
     }
 
     storeToken(token);
+    // Return only to an internal comments page that requested authentication.
+    const returnTo = searchParams.get("returnTo");
+    if (/^\/posts\/[a-fA-F0-9]{24}\/comments$/.test(returnTo || "")) {
+      navigate(returnTo, { replace: true });
+    }
     setError("");
     console.log("Login request successful!");
 

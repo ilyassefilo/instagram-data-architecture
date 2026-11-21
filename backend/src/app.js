@@ -6,6 +6,7 @@ import generateToken from "./utils/generateToken.js";
 // Import the nesseray routes
 import userRoutes from "./routes/userRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
+import commentRoutes from "./routes/commentRoutes.js";
 // import authRoutes from "./routes/authRoutes.js"
 
 // Initial Middlewares (Interceptors)
@@ -46,6 +47,7 @@ app.post("/upload", uploadVideoMiddleware, async (req, res) => {
   }
 });
 
+app.use("/posts/:postId/comments", commentRoutes);
 app.use("/posts", postRoutes);
 
 app.listen(PORT);
