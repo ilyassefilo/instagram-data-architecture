@@ -4,9 +4,13 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:comments": "node --test tests/comments.test.js",
+    "test:comments:browser": "node --test tests/comments.browser.test.js",
+    "test": "node --test tests/comments.test.js tests/profile.test.js",
     "dev": "nodemon --env-file=.env ./src/app.js",
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma skills sync || exit 0",
+    "test:profile": "node --test tests/profile.test.js",
+    "test:profile:browser": "node --test tests/profile.browser.test.js"
   },
   "keywords": [],
   "author": "",

@@ -1,12 +1,9 @@
 import express from "express";
 import cors from "cors";
-import prisma from "./config/db.sql.js";
-import bcrypt from "bcryptjs";
-import generateToken from "./utils/generateToken.js";
 // Import the nesseray routes
 import userRoutes from "./routes/userRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
-// import authRoutes from "./routes/authRoutes.js"
+import commentRoutes from "./routes/commentRoutes.js";
 
 // Initial Middlewares (Interceptors)
 const app = express();
@@ -46,6 +43,14 @@ app.post("/upload", uploadVideoMiddleware, async (req, res) => {
   }
 });
 
+app.use("/posts/:postId/comments", commentRoutes);
 app.use("/posts", postRoutes);
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  res.status(error.status === 400 ? 400 : 500).json({
+    message: error.status === 400 ? "Invalid request body." : "Unable to complete the request.",
+  });
+});
 
 app.listen(PORT);

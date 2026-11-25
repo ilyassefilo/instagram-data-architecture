@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BACKEND_URL } from "../constants/constants";
 import { storeToken } from "../utils/tokenOp";
+import { safeReturnTo } from "../utils/api";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import Button, { WidgetButton } from "../components/Button";
 
 const Login = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -16,7 +19,7 @@ const Login = () => {
 const handleSubmit = async (e) => {
   e.preventDefault();
 
-  if (!username.trim() || !password.trim()) {
+  if (!username.trim() || !password) {
     setError("Please fill in both fields.");
     return;
   }
@@ -59,8 +62,7 @@ const handleSubmit = async (e) => {
     }
 
     storeToken(token);
-    setError("");
-    console.log("Login request successful!");
+    navigate(safeReturnTo(searchParams.get("returnTo")), { replace: true });
 
   } catch (error) {
     setError("Unable to connect to the login service.");
