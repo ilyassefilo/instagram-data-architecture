@@ -41,7 +41,7 @@ function CommentItem({ comment, busy, onEdit, onDelete, canAct, draftKey }) {
         ) : <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg-tertiary">{authorName[0].toUpperCase()}</span>}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-semibold">{authorName}</span>
+            {comment.author ? <Link to={`/profile/${comment.author.id}`} className="font-semibold hover:underline">{authorName}</Link> : <span className="font-semibold">{authorName}</span>}
             <time className="text-xs text-text-secondary" dateTime={comment.created_at}>
               {new Date(comment.created_at).toLocaleString()}{edited ? " · Edited" : ""}
             </time>
@@ -168,7 +168,7 @@ export default function Comments({ postId }) {
       {needsLogin && <p className="my-4"><Link className="text-button-primary underline" to={loginUrl}>Sign in to continue</Link>. Your draft is saved.</p>}
       {page && !error && <>
         <div className="my-5 rounded-xl border border-border bg-bg-secondary p-4">
-          <p className="font-semibold">{page.post.author?.username || "Post"}</p>
+          <Link to={`/profile/${page.post.author.id}`} className="font-semibold hover:underline">{page.post.author.username || "Post"}</Link>
           <p className="mt-1 whitespace-pre-wrap break-words text-text-secondary">{page.post.caption || "Join the conversation on this post."}</p>
         </div>
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); mutate("POST", null, draft); }}>

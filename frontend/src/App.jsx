@@ -1,55 +1,86 @@
-import Login from "./pages/Login";
-import PostComments from "./pages/PostComments";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import {
-  storeToken,
-  getToken,
-  deleteToken,
-  decodeToken,
-} from "./utils/tokenOp";
-import { BACKEND_URL } from "./constants/constants"
+  createBrowserRouter,
+  Link,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  useLocation,
+} from "react-router-dom";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import PostComments from "./pages/PostComments";
+import Profile from "./pages/Profile";
+import Settings from "./pages/Settings";
+import AuthProvider from "./auth/AuthProvider";
+import { useAuth } from "./auth/AuthContext";
+import AppLayout from "./components/AppLayout";
+
+function RequireAuth() {
+  const { user, loading, error, retry, logout } = useAuth();
+  const location = useLocation();
+  if (loading)
+    return (
+      <p role="status" className="p-8">
+        Loading your account…
+      </p>
+    );
+  if (error)
+    return (
+      <div className="space-y-4 p-8">
+        <p role="alert">{error}</p>
+        <button onClick={retry}>Try again</button>
+        <button className="ml-4" onClick={logout}>
+          Back to login
+        </button>
+      </div>
+    );
+  return user ? (
+    <Outlet />
+  ) : (
+    <Navigate
+      to={`/login?returnTo=${encodeURIComponent(location.pathname)}`}
+      replace
+    />
+  );
+}
 
 const router = createBrowserRouter([
+  { path: "/login", element: <Login /> },
+  { path: "/register", element: <Register /> },
   {
-    path: "/posts/:postId/comments",
-    element: <PostComments />,
-  },
-  {
-    path: "/",
-    element: (
-      <div className="">
-        <h1 className="text-4xl">Main Page</h1>
-        <a href="/login">Login</a>
-      </div>
-    ),
-    // TODO : this will be implemented after .
-    //  errorElement: <NotFound />,
-  },
-  {
-    path: "/login",
-    element: <Login />,
+    element: <AppLayout />,
+    children: [
+      { path: "/", element: <Navigate to="/profile" replace /> },
+      { path: "/profile/:userId", element: <Profile /> },
+      { path: "/posts/:postId/comments", element: <PostComments /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: "/profile", element: <Profile /> },
+          { path: "/settings", element: <Settings /> },
+        ],
+      },
+      {
+        path: "*",
+        element: (
+          <main className="p-10">
+            <h1 className="text-2xl">Page not found</h1>
+            <Link className="text-button-primary" to="/">
+              Go to your profile
+            </Link>
+          </main>
+        ),
+      },
+    ],
   },
 ]);
-/*
-BASIC TESTS FOR TOKENS 
-console.log(
-  storeToken(
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6ImRhbnRlXzMiLCJwaG9uZV9udW1iZXIiOiIwNzA3MzM2MzczIiwiaWF0IjoxNzkxNjA0MDQ4LCJleHAiOjE3OTE2MDc2NDh9.lUseBShany1vgBh3yUWAiX2-8g_V5mTMkYIHs7CVeGY"
-  ),
-);
-console.log(decodeToken());
-*/
-console.log(BACKEND_URL);
-const App = () => {
-  return (
-    <div
-      className="w-screen min-h-screen font-main 
-      bg-bg-primary text-text-primary 
-    relative overflow-x-hidden"
-    >
-      <RouterProvider router={router} />
-    </div>
-  );
-};
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <div className="min-h-screen font-main bg-bg-primary text-text-primary relative overflow-x-hidden">
+        <RouterProvider router={router} />
+      </div>
+    </AuthProvider>
+  );
+}
