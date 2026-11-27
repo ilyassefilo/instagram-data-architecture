@@ -1,4 +1,5 @@
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import {
   storeToken,
@@ -7,6 +8,7 @@ import {
   decodeToken,
 } from "./utils/tokenOp";
 import { BACKEND_URL } from "./constants/constants"
+import Profile from "./pages/Profile";
 
 const router = createBrowserRouter([
   {
@@ -24,6 +26,14 @@ const router = createBrowserRouter([
     path: "/login",
     element: <Login />,
   },
+  {
+    path: "/register",
+    element: <Register />,
+  },
+/*   {
+    path: "/profile/:id",
+    element: <Profile userId={:id} />,
+  }, */
 ]);
 /*
 BASIC TESTS FOR TOKENS 
