@@ -1,13 +1,14 @@
 import express from "express";
 import Post from "../models/posts.js";
 import mongoose from "mongoose";
-import authMiddleWare from "../middleware/authMiddleWare.js";
+import authMiddleWare, { optionalAuth } from "../middleware/authMiddleWare.js";
 import prisma from "../config/db.sql.js";
 import Like from "../models/likes.js";
+import { profileAccess } from "../utils/profileOperations.js";
 
 const router = express.Router();
 
-router.get("/:id", async(req, res) => {
+router.get("/:id", optionalAuth, async(req, res) => {
     const {id} = req.params;
 
     if (!mongoose.isObjectIdOrHexString(id)) {
@@ -26,6 +27,14 @@ router.get("/:id", async(req, res) => {
             return res.status(404).json({
                 message: "Post not found."
         });
+        }
+        const ownerId = Number(post.author_id);
+        const owner = Number.isSafeInteger(ownerId) && await prisma.user.findUnique({
+            where: { id: ownerId }, include: { profile: true },
+        });
+        if (owner?.profile?.account_status !== "active" ||
+            !(await profileAccess(owner, req.user?.id)).can_view_posts) {
+            return res.status(404).json({ message: "Post not found." });
         }
         return res.json(post);
 
