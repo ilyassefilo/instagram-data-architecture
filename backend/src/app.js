@@ -5,6 +5,8 @@ import userRoutes from "./routes/userRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
 
+import multer from "multer";
+
 // Initial Middlewares (Interceptors)
 const app = express();
 
@@ -47,9 +49,28 @@ app.use("/posts/:postId/comments", commentRoutes);
 app.use("/posts", postRoutes);
 
 app.use((error, req, res, next) => {
-  if (res.headersSent) return next(error);
-  res.status(error.status === 400 ? 400 : 500).json({
-    message: error.status === 400 ? "Invalid request body." : "Unable to complete the request.",
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  if (error instanceof multer.MulterError) {
+    return res.status(
+      error.code === "LIMIT_FILE_SIZE" ? 413 : 400
+    ).json({
+      message: error.code === "LIMIT_FILE_SIZE"
+        ? "Each file must be 50 MB or smaller."
+        : "Invalid upload. Check the media field and file limits."
+    });
+  }
+
+  if (error.status === 400) {
+    return res.status(400).json({
+      message: "Invalid request body or unsupported media file type."
+    });
+  }
+
+  return res.status(500).json({
+    message: "Unable to complete the request."
   });
 });
 

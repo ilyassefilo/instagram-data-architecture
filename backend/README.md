@@ -28,3 +28,19 @@ the empty model files are filled, following the Mongo DB diagram (data/Mongo DB.
 The original team documentation above is preserved. The following additions describe the current profile/login integration.
 
 See the [team setup, API guide and placeholder notice](../README.md) before integrating profile-related features. Profile/login handlers use the existing SQL and MongoDB schemas. `authMiddleWare` now verifies both the JWT and an active SQL account; it accepts raw and Bearer authorization headers. `GET /users/:id` returns a combined public profile, and unfollow returns `204` without a body. Run `npm test` for profile/auth and comments API regressions.
+
+
+## Post media uploads
+
+- POST /posts requires authentication and multipart/form-data.
+- Text fields: type (image, carousel, reel), optional caption.
+- File field: media; at least one file, maximum 10 files.
+- Maximum file size: 50 MB.
+- Allowed formats: JPG, JPEG, PNG, WEBP, MP4, WEBM, MOV.
+- POST returns the created post, including stored media paths.
+- Retrieve uploaded files through GET /posts/:id/media/:index.
+- Media indexes start at 0. Private media requires an authorized token.
+- Deleted posts cannot serve media; files remain stored.
+- Local /uploads/... paths are storage references, not public URLs.
+- File validation checks extensions and declared MIME types.
+- This upload flow does not strip video metadata.

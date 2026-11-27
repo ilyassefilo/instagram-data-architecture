@@ -5,8 +5,17 @@ import authMiddleWare, { optionalAuth } from "../middleware/authMiddleWare.js";
 import prisma from "../config/db.sql.js";
 import Like from "../models/likes.js";
 import { profileAccess } from "../utils/profileOperations.js";
+import { upload } from "../middleware/upload.js";
+import { unlink } from "node:fs/promises";
+import path from "node:path";
 
 const router = express.Router();
+
+async function cleanupUploads(files = []) {
+  await Promise.allSettled(
+    files.map((file) => unlink(file.path))
+  );
+}
 
 router.get("/:id", optionalAuth, async(req, res) => {
     const {id} = req.params;
@@ -19,7 +28,7 @@ router.get("/:id", optionalAuth, async(req, res) => {
 
     try {
         const post = await Post.findOne({
-            _id : id, 
+            _id : id,
             is_deleted : false
         });
 
@@ -45,12 +54,18 @@ router.get("/:id", optionalAuth, async(req, res) => {
     }
 });
 
-router.post("/", authMiddleWare, async(req, res) => {
-    const authorId = req.user.id;
-    const {type, caption, media} = req.body ?? {} ;
+router.post("/", authMiddleWare, upload.array("media", 10), async (req, res) => {
 
-    //type validation 
+    const authorId = req.user.id;
+    const { type, caption } = req.body ?? {};
+    const media = (req.files ?? []).map(
+    (file) => `/uploads/${file.filename}`
+    );
+
+    //type validation
     if (typeof type !== "string" || !["image","carousel", "reel"].includes(type)) {
+        await cleanupUploads(req.files);
+
         return res.status(400).json({
             message: "Invalid post type."
         });
@@ -58,21 +73,19 @@ router.post("/", authMiddleWare, async(req, res) => {
 
     //caption validation
     if (caption !== undefined && typeof caption !== "string") {
+        await cleanupUploads(req.files);
+
         return res.status(400).json({
             message: "Caption must be a string."
         });
     }
 
     //media validation
-    if (media !== undefined &&
-        (
-            !Array.isArray(media) ||
-            !media.every((item) =>
-                typeof item === "string" && item.trim() !== ""
-            )
-        )){
+    if (media.length === 0) {
+        await cleanupUploads(req.files);
+
         return res.status(400).json({
-            message: "Media must be an array of non-empty strings."
+            message: "At least one media file is required."
         });
     }
 
@@ -82,6 +95,8 @@ router.post("/", authMiddleWare, async(req, res) => {
         });
 
         if (!author){
+            await cleanupUploads(req.files);
+
             return res.status(401).json({
                 message: "Invalid authenticated user."
         });
@@ -89,14 +104,16 @@ router.post("/", authMiddleWare, async(req, res) => {
 
         const newPost = await Post.create({
             author_id: String(author.id),
-            type, 
-            caption, 
+            type,
+            caption,
             media
         });
 
         return res.status(201).json(newPost)
 
     }catch (error){
+        await cleanupUploads(req.files);
+
         return res.status(500).json({
             message: "Unable to create post."
         })
@@ -108,7 +125,7 @@ router.put("/:id", authMiddleWare, async(req, res) => {
     const {id} = req.params;
     const authorId = req.user.id;
     const {type, caption, media} = req.body ?? {} ;
-    
+
     if (!mongoose.isObjectIdOrHexString(id)) {
         return res.status(400).json({
             message: "Invalid post ID."
@@ -117,7 +134,7 @@ router.put("/:id", authMiddleWare, async(req, res) => {
 
     try{
         const post = await Post.findOne({
-            _id : id, 
+            _id : id,
             is_deleted : false
         });
 
@@ -131,7 +148,7 @@ router.put("/:id", authMiddleWare, async(req, res) => {
                 message: "You cannot modify this post."
         });
         }
-        //type validation 
+        //type validation
         if (typeof type !== "string" || !["image","carousel", "reel"].includes(type)) {
             return res.status(400).json({
                 message: "Invalid post type."
@@ -185,7 +202,7 @@ router.delete("/:id", authMiddleWare, async(req, res) =>{
 
     try{
         const post = await Post.findOne({
-            _id : id, 
+            _id : id,
             is_deleted : false
         });
 
@@ -220,12 +237,12 @@ router.delete("/:id", authMiddleWare, async(req, res) =>{
 
 // POST /api/posts — Create a post (accepts multipart/form-data for media via the storage middleware, verifies author in SQL, saves post data in NoSQL).
 
-// GET /api/posts — Feed endpoint (fetches recent posts from Mongoose). 
+// GET /api/posts — Feed endpoint (fetches recent posts from Mongoose).
 // ATTENTION MN PAGINATION 5ASNI GROUP DYAL VIDS MACHI KOLCHI ()
 
 // GET /api/posts/:id — Get a specific post with its embedded comments/likes.
 
-// DELETE /api/posts/:id 
+// DELETE /api/posts/:id
 
 // Likes
 router.post("/:id/like", authMiddleWare, async(req, res) => {
@@ -273,7 +290,7 @@ router.post("/:id/like", authMiddleWare, async(req, res) => {
     return res.status(201).json({
       newLike
     });
-    
+
   }catch (error){
     if (error.code === 11000){
       return res.status(409).json({
@@ -287,7 +304,7 @@ router.post("/:id/like", authMiddleWare, async(req, res) => {
   }
 })
 
-// Unlike 
+// Unlike
 router.delete("/:id/like",authMiddleWare, async(req, res) =>{
     const {id} = req.params;
     const userId = req.user.id;
@@ -303,7 +320,7 @@ router.delete("/:id/like",authMiddleWare, async(req, res) =>{
         message: "Invalid authenticated user."
         });
     }
-    
+
     try{
         const user = await prisma.user.findUnique({
         where:{ id: userId }
@@ -345,5 +362,100 @@ router.delete("/:id/like",authMiddleWare, async(req, res) =>{
         });
     }
 })
+
+router.get("/:id/media/:index", optionalAuth, async (req, res) => {
+  const { id, index } = req.params;
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({
+        message: "Invalid post ID."
+    });
+    }
+
+    if (!/^(0|[1-9]\d*)$/.test(index)) {
+    return res.status(400).json({
+        message: "Invalid media index."
+    });
+    }
+
+    const mediaIndex = Number(index);
+
+    if (!Number.isSafeInteger(mediaIndex)) {
+    return res.status(400).json({
+        message: "Invalid media index."
+    });
+    }
+
+    try {
+  const post = await Post.findOne({
+    _id: id,
+    is_deleted: false
+  });
+
+  if (!post) {
+    return res.status(404).json({
+      message: "Post not found."
+    });
+  }
+
+  const ownerId = Number(post.author_id);
+
+  const owner = Number.isSafeInteger(ownerId) && ownerId > 0
+    ? await prisma.user.findUnique({
+        where: { id: ownerId },
+        include: { profile: true }
+      })
+    : null;
+
+  if (
+    owner?.profile?.account_status !== "active" ||
+    !(await profileAccess(owner, req.user?.id)).can_view_posts
+  ) {
+    return res.status(404).json({
+      message: "Post not found."
+    });
+  }
+
+  const mediaPath = post.media[mediaIndex];
+
+const match = typeof mediaPath === "string"
+  ? /^\/uploads\/(\d+-\d+\.(?:jpg|jpeg|png|webp|mp4|webm|mov))$/i.exec(mediaPath)
+  : null;
+
+if (!match) {
+  return res.status(404).json({
+    message: "Media not found."
+  });
+}
+
+res.setHeader("Cache-Control", "private, no-store");
+res.setHeader("X-Content-Type-Options", "nosniff");
+
+return res.sendFile(
+  match[1],
+  {
+    root: path.resolve("uploads"),
+    dotfiles: "deny"
+  },
+  (error) => {
+    if (!error) return;
+
+    if (res.headersSent) {
+      return res.destroy();
+    }
+
+    return res.status(error.statusCode === 404 ? 404 : 500).json({
+      message: error.statusCode === 404
+        ? "Media not found."
+        : "Unable to retrieve media."
+    });
+  }
+);
+
+} catch (error) {
+  return res.status(500).json({
+    message: "Unable to retrieve media."
+  });
+}
+});
 
 export default router;
