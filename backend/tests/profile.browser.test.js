@@ -93,7 +93,7 @@ test("browser: login redirects, edit persists, own-only actions, placeholders an
     await page
       .getByRole("heading", { name: f.owner.username, exact: true })
       .waitFor();
-    await page.getByRole("link", { name: "Edit profile", exact: true }).click();
+    await page.getByRole("button", { name: "Edit Profile", exact: true }).click();
     await page
       .getByLabel("Bio", { exact: true })
       .fill("Everyday moments, captured here. 📸");
@@ -159,7 +159,7 @@ test("browser: login redirects, edit persists, own-only actions, placeholders an
     await page.goto(`${origin}/profile/${f.reader.id}`);
     assert.equal(
       await page
-        .getByRole("link", { name: "Edit profile", exact: true })
+        .getByRole("button", { name: "Edit Profile", exact: true })
         .count(),
       0,
     );
@@ -167,12 +167,14 @@ test("browser: login redirects, edit persists, own-only actions, placeholders an
     await page
       .getByRole("button", { name: "Following", exact: true })
       .waitFor();
+    await page.getByRole("button", { name: "1 followers", exact: true }).waitFor();
     await page.reload();
     await page
       .getByRole("button", { name: "Following", exact: true })
       .waitFor();
     await page.getByRole("button", { name: "Following", exact: true }).click();
     await page.getByRole("button", { name: "Follow", exact: true }).waitFor();
+    await page.getByRole("button", { name: "0 followers", exact: true }).waitFor();
     await page.getByRole("button", { name: "Log out", exact: true }).click();
     await page
       .getByRole("link", { name: "Log in to follow", exact: true })
@@ -276,7 +278,7 @@ test("browser: registration, invalid login, expired and malformed sessions recov
       .getByRole("textbox", {
         name: "Mobile number, username or email address",
       })
-      .fill("browser-profile@example.test");
+      .fill("browser_profile");
     await page
       .getByRole("textbox", { name: "Password", exact: true })
       .fill("incorrect");

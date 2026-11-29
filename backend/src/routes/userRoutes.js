@@ -1,4 +1,6 @@
 import express from "express";
+import bcrypt from "bcryptjs";
+import generateToken from "../utils/generateToken.js";
 import mongoose from "mongoose";
 import prisma from "../config/db.sql.js";
 import Follow from "../models/follow.js";
@@ -12,6 +14,47 @@ import {
 } from "../utils/profileOperations.js";
 
 const router = express.Router();
+router.post("/login", async (req, res) => {
+  const { username, password } = req.body ?? {};
+
+  if (typeof username !== "string" || username.trim()==="" 
+       || typeof password !== "string" || password === "" ){
+    return res.status(400).json({
+      message: "Username and password are required."
+    });
+  }
+
+  try{
+    const user = await prisma.user.findUnique({
+      where: {username: username},
+      include: { login_credentials: true, profile: true }
+    })
+    if (!user || !user.login_credentials || user.profile?.account_status !== "active"){
+      return res.status(401).json({
+        message: "Invalid username or password."
+      })
+    }
+
+    const isMatch = await bcrypt.compare(password, user.login_credentials.password)
+    if (!isMatch){
+      return res.status(401).json({
+        message: "Invalid username or password."
+      })
+    }
+
+    const payload = {id : user.id, username: user.username};
+    const token = generateToken(payload);
+    return res.status(200).json({
+       token
+    });
+  }catch (error) {
+      return res.status(500).json({
+        message: "Unable to log in."
+      });
+  }
+
+});
+
 router.use(authRoutes);
 router.post("/", register);
 
@@ -255,28 +298,151 @@ for (const kind of ["followers", "following"]) {
   );
 }
 
-router.post("/:id/follow", authMiddleWare, async (req, res) => {
-  if (req.user.id === req.profileUser.id)
-    return res.status(400).json({ message: "You cannot follow yourself." });
-  const status = req.profileUser.profile.is_private ? "pending" : "accepted";
-  const newFollow = await Follow.create({
-    follower_id: String(req.user.id),
-    following_id: String(req.profileUser.id),
-    status,
-    ...(status === "accepted" ? { accepted_at: new Date() } : {}),
-  });
-  res.status(201).json({ newFollow });
-});
+//Follow route
 
-router.delete("/:id/follow", authMiddleWare, async (req, res) => {
-  if (req.user.id === req.profileUser.id)
-    return res.status(400).json({ message: "You cannot unfollow yourself." });
-  await Follow.deleteOne({
-    follower_id: String(req.user.id),
-    following_id: String(req.profileUser.id),
-  });
-  res.status(204).end();
-});
+router.post("/:id/follow", authMiddleWare, async(req, res) => {
+  const followerId = req.user.id;
+  const followingId = Number(req.params.id);
+
+  if (!Number.isSafeInteger(followingId) || followingId <= 0){
+    return res.status(400).json({
+      message: "Invalid target user ID."
+    });
+  }
+
+  if (!Number.isSafeInteger(followerId) || followerId <= 0){
+    return res.status(401).json({
+      message: "Invalid authenticated user."
+    });
+  }
+
+  if (followerId === followingId){
+    return res.status(400).json({
+      message: "You cannot follow yourself."
+    });
+  }
+
+  try{
+    const follower = await prisma.user.findUnique({
+      where:{ id: followerId }
+    });
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id: followingId },
+      include: { profile: true }
+    });
+
+    if (!follower){
+      return res.status(401).json({
+        message: "Invalid authenticated user."
+      });
+    }
+
+    if (!targetUser){
+      return res.status(404).json({
+        message: "Target user not found."
+      });
+    }
+
+    const existingFollow = await Follow.findOne(
+        {follower_id: String(followerId),
+      following_id: String(followingId)});
+    
+    if (existingFollow){
+      return res.status(409).json({
+        message: "Follow relationship already exists."
+      });
+    }
+
+    if (!targetUser.profile){
+      return res.status(409).json({
+        message: "Target profile is unavailable."
+      });
+    }
+
+    const status = targetUser.profile.is_private
+    ? "pending"
+    : "accepted";
+
+    const newFollow = await Follow.create({
+      follower_id: String(followerId),
+      following_id: String(followingId),
+      status,
+      accepted_at: status === "accepted" ? new Date() : undefined
+    });
+
+    return res.status(201).json({
+      newFollow
+    });
+
+  }catch (error){
+    if (error.code === 11000){
+      return res.status(409).json({
+        message: "Follow relationship already exists."
+      })
+    }
+
+    return res.status(500).json({
+      message: "Unable to follow user."
+    });
+  }
+
+})
+
+//Unfollow route
+router.delete("/:id/follow", authMiddleWare, async(req, res)=> {
+  const followerId = req.user.id;
+  const followingId = Number(req.params.id);
+
+  if (!Number.isSafeInteger(followingId) || followingId <= 0){
+    return res.status(400).json({
+      message: "Invalid target user ID."
+    });
+  }
+
+  if (!Number.isSafeInteger(followerId) || followerId <= 0){
+    return res.status(401).json({
+      message: "Invalid authenticated user."
+    });
+  }
+
+  if (followerId === followingId){
+    return res.status(400).json({
+      message: "You cannot unfollow yourself."
+    });
+  }
+  try{
+    const authenticated_user = await prisma.user.findUnique({
+      where:{ id: followerId }
+    });
+
+    if(!authenticated_user){
+      return res.status(401).json({
+        message: "Invalid authenticated user."
+      });
+    }
+
+    const deletedFollow = await Follow.findOneAndDelete({
+      follower_id: String(followerId),
+      following_id: String(followingId)
+    });
+
+    if (!deletedFollow){
+      return res.status(404).json({
+        message: "Follow relationship not found."
+      });
+    }
+    return res.status(200).json({
+      message: "Follow relationship removed."
+    });
+  }catch (error){
+    return res.status(500).json({
+      message: "Unable to unfollow user."
+    });
+  }
+})
+
+
 
 // The authenticated recipient can accept/decline only requests addressed to them.
 router.patch("/:id/request", authMiddleWare, async (req, res) => {

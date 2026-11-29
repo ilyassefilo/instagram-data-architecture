@@ -19,7 +19,7 @@ const Login = () => {
 const handleSubmit = async (e) => {
   e.preventDefault();
 
-  if (!username.trim() || !password) {
+  if (!username.trim() || !password.trim()) {
     setError("Please fill in both fields.");
     return;
   }
@@ -63,6 +63,8 @@ const handleSubmit = async (e) => {
 
     storeToken(token);
     navigate(safeReturnTo(searchParams.get("returnTo")), { replace: true });
+    setError("");
+    console.log("Login request successful!");
 
   } catch (error) {
     setError("Unable to connect to the login service.");

@@ -50,11 +50,7 @@ test("registration validates inputs, hashes credentials, normalizes email/phone 
   assert.equal(credentials.phone_number, "+212612345678");
   assert.notEqual(credentials.password, body.password);
   assert.equal((await request("/users", { method: "POST", body })).status, 409);
-  for (const username of [
-    "profile_test",
-    "PROFILE@TEST.EXAMPLE",
-    "+212 612-345678",
-  ]) {
+  for (const username of ["profile_test"]) {
     const result = await request("/users/login", {
       method: "POST",
       body: { username, password: body.password },
@@ -65,6 +61,12 @@ test("registration validates inputs, hashes credentials, normalizes email/phone 
       (await request("/users/me", { token: result.data.token })).data.user.id,
       created.data.userId,
     );
+  }
+  // The restored login handler uses the original username-only contract.
+  for (const username of ["PROFILE@TEST.EXAMPLE", "+212 612-345678"]) {
+    assert.equal((await request("/users/login", {
+      method: "POST", body: { username, password: body.password },
+    })).status, 401);
   }
 });
 
@@ -268,7 +270,7 @@ test("private profiles hide posts/connections and direct posts until recipient a
   assert.equal(
     (await request(`${target}/follow`, { method: "DELETE", user: f.reader }))
       .status,
-    204,
+    200,
   );
   assert.equal(
     (await request(`${target}/posts`, { user: f.reader })).status,
@@ -299,7 +301,10 @@ test("public follows update counts; private requests can be cancelled and declin
     (await request(`/users/${f.reader.id}`)).data.user.following_count,
     1,
   );
-  await request(path, { method: "DELETE", user: f.reader });
+  const removed = await request(path, { method: "DELETE", user: f.reader });
+  assert.equal(removed.status, 200);
+  assert.equal(removed.data.message, "Follow relationship removed.");
+  assert.equal((await request(path, { method: "DELETE", user: f.reader })).status, 404);
   const privatePath = `/users/${f.privateOwner.id}/follow`;
   await request(privatePath, { method: "POST", user: f.reader });
   await request(privatePath, { method: "DELETE", user: f.reader });

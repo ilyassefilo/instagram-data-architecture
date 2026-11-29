@@ -20,13 +20,19 @@ The original project notes above are preserved. This addition documents the impl
 
 React + Vite + Tailwind frontend, Express backend, Prisma/SQLite for accounts, and MongoDB/Mongoose for posts, comments and follows. The profile feature uses both frontend and backend; no database schema migration was introduced for this integration.
 
+## Original component restoration (2026-11-29)
+
+The profile and login components were restored from `6e33992`, before the broad rewrite in `0020706`. `Profile.jsx` keeps its original prop-based inputs, fetch logic, follower-count updates and layout; `ProfileActions.jsx` keeps its separate follow/unfollow handlers and validation; `ProfileHeader.jsx` keeps its original styling, name rendering and image fallback. Small callbacks connect editing and connection lists, and a content slot attaches the additional profile features. `ProfilePage.jsx` adapts routes/session state to those original props; `ProfileExtras.jsx` contains the previously added posts, tabs and follow-request UI.
+
+`Login.jsx` retains its original form and submission flow, with an allowed return-path redirect. The original username login and follow/unfollow backend handlers are back in `userRoutes.js`. Login also checks active-account status to match the session API. Existing session verification, profile response mapping, privacy enforcement and additional endpoints remain connected. The source versions can be compared with `git diff 6e33992 -- frontend/src/pages/Profile.jsx frontend/src/pages/ProfileHeader.jsx frontend/src/components/ProfileActions.jsx frontend/src/pages/Login.jsx`.
+
 ## Team notice: working features and placeholders
 
 The profile follows Instagram's dark desktop/sidebar and mobile layouts. **A visible control is not necessarily a completed feature:** the following boundaries are intentional so teammates can integrate their components later.
 
 | Area | Current behavior |
 | --- | --- |
-| Register / login | Working. Register then sign in with username, email or phone number. A successful login opens your profile or returns to the profile/settings/comments page that requested authentication. |
+| Register / login | Working. Register then sign in with your username (the original login contract). A successful login opens your profile or returns to the profile/settings/comments page that requested authentication. |
 | Session | Working. The server verifies the JWT and active account. Reload restores the session, logout clears it, and invalid/expired sessions return protected pages to login. |
 | Profile header | Real username, bio, avatar URL, post count, accepted follower/following counts and privacy state. |
 | Edit profile | Working for username, bio (150 characters), profile picture URL and privacy. Only the owner can edit. |
@@ -91,10 +97,12 @@ Create an account at `/register`, then log in. Imported users may lack usable cr
 | Session verification / logout / cross-tab changes | `frontend/src/auth/AuthProvider.jsx`, `AuthContext.js`, `utils/tokenOp.js` |
 | API requests / allowed login return paths | `frontend/src/utils/api.js` |
 | Instagram-style shell / placeholder navigation | `frontend/src/components/AppLayout.jsx` |
-| Profile page / tab placeholders | `frontend/src/pages/Profile.jsx` |
+| Original profile component | `frontend/src/pages/Profile.jsx` |
+| Route/session adapter and additional profile features | `frontend/src/pages/ProfilePage.jsx`, `frontend/src/components/ProfileExtras.jsx` |
 | Header / actions / lists / post grid | `pages/ProfileHeader.jsx`, `components/ProfileActions.jsx`, `ProfilePeople.jsx`, `ProfilePosts.jsx` |
 | Profile editor | `frontend/src/pages/Settings.jsx` |
-| Login and registration handlers | `backend/src/routes/authRoutes.js`, mounted under `/users` by `userRoutes.js` |
+| Original login handler | `backend/src/routes/userRoutes.js` |
+| Registration handler | `backend/src/routes/authRoutes.js`, mounted under `/users` by `userRoutes.js` |
 | Profile / follow / request APIs | `backend/src/routes/userRoutes.js` |
 | Profile access and response mapping | `backend/src/utils/profileOperations.js` |
 | JWT and active-account validation | `backend/src/middleware/authMiddleWare.js` |
@@ -104,9 +112,9 @@ Use `useAuth()` for the signed-in user, and `apiRequest()` for new authenticated
 
 The SQL `User` holds `username`, `bio`, `profile_picture_url`; `Profile` holds `is_private`, account status and role; `LoginCredentials` holds private credentials. MongoDB follow/post author IDs must remain **strings containing SQL user IDs**. Post media currently uses `String[]` URLs, not the unused embedded media-item schema. This grid supports public HTTP(S) media URLs; storage keys/local upload paths need a media-serving integration before they can render.
 
-`GET /users/:id` now returns the **public combined profile**, not the raw SQL Profile record. Consumers must use `user.id` (not `user.user_id`). Credentials, roles and account status are not returned publicly. Both legacy raw `Authorization: <token>` and `Authorization: Bearer <token>` work; new calls use Bearer. Login returns `{ token }` as before. `DELETE /users/:id/follow` now returns **204 with no JSON body**, and is idempotent.
+`GET /users/:id` now returns the **public combined profile**, not the raw SQL Profile record. Consumers must use `user.id` (not `user.user_id`). Credentials, roles and account status are not returned publicly. Both legacy raw `Authorization: <token>` and `Authorization: Bearer <token>` work; new calls use Bearer. Login returns `{ token }` as before. `DELETE /users/:id/follow` uses the original **200 with a JSON message** response, or **404** when the relationship does not exist.
 
-To wire placeholders: replace the corresponding notice in `AppLayout` or `ProfileActions`, or replace the saved/tagged/highlight branches in `Profile.jsx`. Keep private-profile checks on the backend when adding any feed, media or connection endpoint. Image/media URLs themselves are not signed or protected by these JSON endpoints; private media delivery requires a storage/authentication design of its own.
+To wire placeholders: replace the corresponding notice in `AppLayout` or `ProfileExtras`, or replace the saved/tagged/highlight branches in `ProfileExtras`. Keep private-profile checks on the backend when adding any feed, media or connection endpoint. Image/media URLs themselves are not signed or protected by these JSON endpoints; private media delivery requires a storage/authentication design of its own.
 
 ## API reference
 
@@ -115,20 +123,20 @@ All errors return `{ "message": "..." }`. Profile/posts/connection reads allow g
 | Method | Route | Response / request |
 | --- | --- | --- |
 | POST | `/users` (also `/users/register`) | Register `{ username, email, password, phone_number? }`; `201 { userId, message }`. |
-| POST | `/users/login` | `{ username: "username, email or phone", password }`; `200 { token }`. |
+| POST | `/users/login` | `{ username: "your_username", password }`; `200 { token }`. |
 | GET | `/users/me` | `{ user: { id, username, bio, profile_picture_url, is_private } }`. |
 | GET | `/users/:id` | `{ user, viewer_id }`; public user fields plus `posts_count`, `followers_count`, `following_count`, `is_private`, `is_own_profile`, `follow_status`, `can_view_posts`. |
 | PATCH | `/users/:id` | Owner only; any nonempty subset of `{ username, bio, profile_picture_url, is_private }`. Other fields rejected. Returns refreshed profile. |
 | GET | `/users/:id/posts` | `{ posts, next_cursor }`; private accounts require owner/accepted follower. |
 | GET | `/users/:id/followers` or `/following` | `{ users, next_cursor }`; same privacy rule. |
 | POST | `/users/:id/follow` | `201 { newFollow }`; `status` is `accepted` or `pending`. Duplicate is `409`. |
-| DELETE | `/users/:id/follow` | Unfollow/cancel; `204`. |
+| DELETE | `/users/:id/follow` | Unfollow/cancel; `200 { message }`, or `404` when absent. |
 | GET | `/users/me/requests` | Pending incoming requests, `{ users, next_cursor }`. |
 | PATCH | `/users/:id/request` | Recipient accepts/declines the request **from** `:id`: `{ action: "accept" }` or `{ action: "decline" }`. |
 
 Paginated profile endpoints accept `limit=1..50` (default 12) and the returned `cursor`; rows are ordered by Mongo ObjectId descending. IDs must be positive SQL integers. Status codes: `400` validation, `401` session, `403` ownership/private access, `404` missing/inactive user/request/post, `409` duplicate, `500` service failure. Private direct-post/comments URLs return `404` to conceal post existence.
 
-Email is normalized to lowercase, and new phone numbers have spaces/hyphens removed. Usernames are case-sensitive. Legacy imported phone numbers may need normalization. If a login identifier matches multiple accounts, login rejects it; use the unique username or email. JWTs expire after one hour; refresh tokens/password reset, production rate limits, and cookie-based sessions are not implemented in this project.
+Email is normalized to lowercase, and new phone numbers have spaces/hyphens removed. Usernames are case-sensitive. Legacy imported phone numbers may need normalization. Login uses the original case-sensitive username lookup; email and phone login are not supported. JWTs expire after one hour; refresh tokens/password reset, production rate limits, and cookie-based sessions are not implemented in this project.
 
 ## Verification
 

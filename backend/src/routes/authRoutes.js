@@ -1,68 +1,11 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import prisma from "../config/db.sql.js";
-import generateToken from "../utils/generateToken.js";
 
 export const usernamePattern = /^[a-zA-Z0-9._]{3,30}$/;
 const phonePattern = /^\+?[0-9\s-]{7,15}$/;
 const normalizePhone = (value) => value.replace(/[\s-]/g, "");
 const router = express.Router();
-
-router.post("/login", async (req, res) => {
-  const { username, password } = req.body ?? {};
-  if (
-    typeof username !== "string" ||
-    !username.trim() ||
-    username.length > 254 ||
-    typeof password !== "string" ||
-    !password ||
-    Buffer.byteLength(password) > 72
-  ) {
-    return res
-      .status(400)
-      .json({
-        message: "Enter your username, email or phone number and password.",
-      });
-  }
-  const identifier = username.trim();
-  try {
-    const users = await prisma.user.findMany({
-      where: {
-        OR: [
-          { username: identifier },
-          { login_credentials: { email: identifier.toLowerCase() } },
-          ...(phonePattern.test(identifier)
-            ? [
-                {
-                  login_credentials: {
-                    phone_number: normalizePhone(identifier),
-                  },
-                },
-              ]
-            : []),
-        ],
-      },
-      include: { login_credentials: true, profile: true },
-      take: 2,
-    });
-    // Ambiguous phone numbers must never sign in to an arbitrary account.
-    const user = users.length === 1 ? users[0] : null;
-    if (
-      !user?.login_credentials ||
-      user.profile?.account_status !== "active" ||
-      !(await bcrypt.compare(password, user.login_credentials.password))
-    ) {
-      return res
-        .status(401)
-        .json({ message: "Invalid credentials or inactive account." });
-    }
-    res.json({
-      token: generateToken({ id: user.id, username: user.username }),
-    });
-  } catch {
-    res.status(500).json({ message: "Unable to log in. Please try again." });
-  }
-});
 
 export async function register(req, res) {
   const { username, email, password, phone_number } = req.body ?? {};

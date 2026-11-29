@@ -9,7 +9,7 @@ import {
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import PostComments from "./pages/PostComments";
-import Profile from "./pages/Profile";
+import ProfilePage from "./pages/ProfilePage";
 import Settings from "./pages/Settings";
 import AuthProvider from "./auth/AuthProvider";
 import { useAuth } from "./auth/AuthContext";
@@ -51,12 +51,12 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: "/", element: <Navigate to="/profile" replace /> },
-      { path: "/profile/:userId", element: <Profile /> },
+      { path: "/profile/:userId", element: <ProfilePage /> },
       { path: "/posts/:postId/comments", element: <PostComments /> },
       {
         element: <RequireAuth />,
         children: [
-          { path: "/profile", element: <Profile /> },
+          { path: "/profile", element: <ProfilePage /> },
           { path: "/settings", element: <Settings /> },
         ],
       },
