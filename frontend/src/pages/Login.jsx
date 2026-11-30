@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BACKEND_URL } from "../constants/constants";
 import { storeToken } from "../utils/tokenOp";
-import { safeReturnTo } from "../utils/api";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import Button, { WidgetButton } from "../components/Button";
 
@@ -19,7 +18,7 @@ const Login = () => {
 const handleSubmit = async (e) => {
   e.preventDefault();
 
-  if (!username.trim() || !password) {
+  if (!username.trim() || !password.trim()) {
     setError("Please fill in both fields.");
     return;
   }
@@ -62,7 +61,13 @@ const handleSubmit = async (e) => {
     }
 
     storeToken(token);
-    navigate(safeReturnTo(searchParams.get("returnTo")), { replace: true });
+    // Return only to an internal comments page that requested authentication.
+    const returnTo = searchParams.get("returnTo");
+    if (/^\/posts\/[a-fA-F0-9]{24}\/comments$/.test(returnTo || "")) {
+      navigate(returnTo, { replace: true });
+    }
+    setError("");
+    console.log("Login request successful!");
 
   } catch (error) {
     setError("Unable to connect to the login service.");

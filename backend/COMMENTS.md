@@ -2,13 +2,13 @@
 
 Open `/posts/<MongoDB post ID>/comments` in the frontend. The page includes the post author/caption, paginated comments, and a composer. `Comments` can also be embedded in a future post/feed component with `key={postId}` and `postId`.
 
-The profile integration now links post-grid tiles to this comments page, and author names link back to profiles. The home route opens the signed-in profile; a feed is still a placeholder. See the [team guide](../README.md) for profile/login routes and integration boundaries.
+The existing home page has no feed or post navigation; this change adds a directly addressable comments page without adding a feed. Only the backend route mount, frontend route, and comments-specific login return were added outside comments files.
 
 ## Behavior
 
 - Flat comments only. Authors can edit and delete their own comments. Post owners do not gain moderation permissions over other authors' comments.
 - Public posts can be read by guests. Private posts require the owner or an accepted follower. Missing, deleted, or inaccessible posts return `404` from comments endpoints.
-- All writes require an active SQL user and the existing JWT in a raw or Bearer `Authorization` header. The server derives `author_id` from that identity; submitted ownership/post/timestamp fields cannot override it.
+- All writes require an active SQL user and the existing JWT in the raw `Authorization` header. The server derives `author_id` from that identity; submitted ownership/post/timestamp fields cannot override it.
 - Text is trimmed, must be nonempty, and has a 2,200-character limit. It is rendered as plain text in React.
 - Author IDs remain SQL IDs stored as strings in MongoDB. Responses include only public author fields; missing authors display as “Deleted user.”
 - Mongoose maintains `created_at`/`updated_at`. The `{ post_id: 1, created_at: -1, _id: -1 }` index supports newest-first cursor pagination. Creation order remains stable when editing.

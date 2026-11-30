@@ -91,12 +91,16 @@ const Register = () => {
         : null;
 
       if (!response.ok) {
+        //backend returns { error } on failure, { message } elsewhere
+        const message = data?.error || data?.message || "Unknown error";
+
+        // bbackend sends no status code for duplicates (503), so we match prisma's error text, if they change that message this stops working
         if (response.status === 404) {
           setError("Registration service is not available yet.");
-        } else if (response.status === 409) {
+        } else if (/unique constraint/i.test(message)) {
           setError("Username or email already exists.");
         } else {
-          setError(data?.message || "Registration failed. Please try again.");
+          setError("Registration failed. Please try again.");
         }
         return;
       }

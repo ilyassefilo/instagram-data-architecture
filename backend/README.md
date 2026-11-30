@@ -20,11 +20,3 @@ the empty model files are filled, following the Mongo DB diagram (data/Mongo DB.
 
 ### Updates from Rayane
 * user ids in sql are int, but in nosql, they are stored as 'string' in mongo, so when saving, it needs to be converted before saving (String(user.id))
-
----
-
-## Profile and login integration — additions (2026-11-25)
-
-The original team documentation above is preserved. The following additions describe the current profile/login integration.
-
-See the [team setup, API guide and placeholder notice](../README.md) before integrating profile-related features. Profile/login handlers use the existing SQL and MongoDB schemas. `authMiddleWare` now verifies both the JWT and an active SQL account; it accepts raw and Bearer authorization headers. `GET /users/:id` returns a combined public profile, and unfollow returns `204` without a body. Run `npm test` for profile/auth and comments API regressions.
