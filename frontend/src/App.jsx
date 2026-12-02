@@ -1,26 +1,29 @@
 import Login from "./pages/Login";
-import PostComments from "./pages/PostComments";
+import Register from "./pages/Register";
+import Profile from "./pages/Profile";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import {
-  storeToken,
-  getToken,
-  deleteToken,
-  decodeToken,
-} from "./utils/tokenOp";
-import { BACKEND_URL } from "./constants/constants"
+import { BACKEND_URL } from "./constants/constants";
+import NavBar from "./components/NavBar";
+import Settings from "./pages/Settings";
+import PostReel from "./pages/PostReel";
+import RenderPost from "./pages/RenderPost";
+
+const LayoutNav = ({ children }) => {
+  return (
+    <>
+      <NavBar />
+      {children}
+    </>
+  );
+};
 
 const router = createBrowserRouter([
   {
-    path: "/posts/:postId/comments",
-    element: <PostComments />,
-  },
-  {
     path: "/",
     element: (
-      <div className="">
-        <h1 className="text-4xl">Main Page</h1>
-        <a href="/login">Login</a>
-      </div>
+      <LayoutNav>
+        <RenderPost url={"6b0f8f9c85ad68c26e49857a"} />
+      </LayoutNav>
     ),
     // TODO : this will be implemented after .
     //  errorElement: <NotFound />,
@@ -28,6 +31,22 @@ const router = createBrowserRouter([
   {
     path: "/login",
     element: <Login />,
+  },
+  {
+    path: "/settings",
+    element: <LayoutNav><Settings /></LayoutNav>,
+  },
+  {
+    path: "/profile/:id",
+    element: <LayoutNav><Profile /></LayoutNav> ,
+  },
+  {
+    path: "/post",
+    element: <LayoutNav><PostReel /></LayoutNav> ,
+  },
+  {
+    path: "/register",
+    element: <Register />,
   },
 ]);
 /*

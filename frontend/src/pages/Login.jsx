@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BACKEND_URL } from "../constants/constants";
-import { storeToken } from "../utils/tokenOp";
+import { storeToken , decodeToken } from "../utils/tokenOp";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import Button, { WidgetButton } from "../components/Button";
-
+import Loader from "../components/Loader";
 const Login = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -67,6 +67,7 @@ const handleSubmit = async (e) => {
       navigate(returnTo, { replace: true });
     }
     setError("");
+    navigate(`/`);
     console.log("Login request successful!");
 
   } catch (error) {
@@ -167,7 +168,7 @@ const handleSubmit = async (e) => {
             disabled={loading}
             className="w-full rounded-full"
           >
-            {loading ? "Logging in..." : "Log in"}
+            {loading ? <Loader className="scale-50" /> : "Log in"}
           </Button>
 
           <Link

@@ -25,6 +25,9 @@ model User {
 model Profile {
   user_id        Int      @unique
   account_status String   @default("active")
+  posts_count    Int      @default(0)
+  followers_count    Int      @default(0)
+  following_count    Int      @default(0)
   is_private     Boolean  @default(false)
   user_role      String   @default("user")
   created_at     DateTime @default(now())

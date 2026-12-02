@@ -1,13 +1,14 @@
 import express from "express";
 import cors from "cors";
-import prisma from "./config/db.sql.js";
-import bcrypt from "bcryptjs";
-import generateToken from "./utils/generateToken.js";
 // Import the nesseray routes
+import prisma from "./config/db.sql.js";
+import { initUsernameBloom } from "./utils/reserveUsername.js";
 import userRoutes from "./routes/userRoutes.js";
-import postRoutes from "./routes/postRoutes.js";
-import commentRoutes from "./routes/commentRoutes.js";
-// import authRoutes from "./routes/authRoutes.js"
+import usernameRoutes from "./routes/username.js";
+import postRoutes from "./routes/reelsRoutes.js";
+import likesRoutes from "./routes/likesRoutes.js";
+import authMiddleware from "./middleware/authMiddleware.js" ;
+import path from "path";
 
 // Initial Middlewares (Interceptors)
 const app = express();
@@ -15,10 +16,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// CUSTOM MIDDLEWARES
-import { uploadVideoMiddleware  } from "./utils/videoProcessor.js";
+
+app.use("/uploads", express.static(path.resolve("uploads")));
 // HELPERS FUNCTION
-import { stripVideoMetadata } from "./utils/videoProcessor.js";
 const PORT = process.env.PORT || 5000;
 
 app.get("/", (req, res) => {
@@ -26,8 +26,12 @@ app.get("/", (req, res) => {
 });
 
 app.use("/users", userRoutes);
+// On server startup (e.g., before app.listen)
+app.use("/usernames", usernameRoutes);
+app.use("/reels", authMiddleware, postRoutes); // Apply authMiddleware to /reels 
+app.use("/likes", authMiddleware, likesRoutes); // Apply authMiddleware to /likes
 
-app.post("/upload", uploadVideoMiddleware, async (req, res) => {
+/* app.post("/upload", uploadVideoMiddleware, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No video file provided." });
@@ -49,5 +53,16 @@ app.post("/upload", uploadVideoMiddleware, async (req, res) => {
 
 app.use("/posts/:postId/comments", commentRoutes);
 app.use("/posts", postRoutes);
+app.use("/reels",  reels); */
+async function startServer() {
+  await initUsernameBloom(prisma);
 
-app.listen(PORT);
+  app.listen(PORT, () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});

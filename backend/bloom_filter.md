@@ -1,0 +1,2 @@
+# Bloom Filter
+Bloom filter (fast negative check): Answers "Is this username definitely free?" in $O(k)$ time using a compact bit array and $k$ hash functions. If the Bloom filter says not present, the username is guaranteed free—skip the database query. If it says probably present, fall back to the database/lock check because **Bloom filters can have false positives (never false negatives)**

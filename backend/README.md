@@ -18,5 +18,8 @@ the empty model files are filled, following the Mongo DB diagram (data/Mongo DB.
 * follow : follower_id , following_id , status ("pending" or "accepted") , created_at , accepted_at (empty while pending). one follow per pair (unique index)
 * mediaItem : url , kind ("image" or "video") , thumbnail_url , width , height , duration_seconds (videos only). its a schema not a model, its meant to be embedded inside the post media like the diagram says
 
-### Updates from Rayane
-* user ids in sql are int, but in nosql, they are stored as 'string' in mongo, so when saving, it needs to be converted before saving (String(user.id))
+``` bash
+npx prisma migrate dev --name init
+npx prisma migrate deploy
+npx prisma generate   
+```
