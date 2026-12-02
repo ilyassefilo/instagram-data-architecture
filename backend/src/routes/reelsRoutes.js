@@ -6,6 +6,42 @@ import multer from "multer";
 import sharp from "sharp";
 import { stripVideoMetadata } from "../utils/videoProcessor.js";
 import Post from "../models/posts.js";
+import prisma from "../config/db.sql.js";
+import cache from "../utils/cache.js";
+import {
+  encodeMongoCursor,
+  parseLimit,
+  parseMongoCursor,
+} from "../utils/pagination.js";
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+async function enrichPostsWithAuthors(posts) {
+  const authorIds = [
+    ...new Set(
+      posts
+        .map((p) => Number(p.author_id))
+        .filter((id) => Number.isSafeInteger(id) && id > 0)
+    ),
+  ];
+
+  if (authorIds.length === 0) {
+    return posts.map((p) => ({ ...p, author: null }));
+  }
+
+  const authors = await prisma.user.findMany({
+    where: { id: { in: authorIds } },
+    select: { id: true, username: true, profile_picture_url: true },
+  });
+  const byId = new Map(authors.map((a) => [String(a.id), a]));
+
+  return posts.map((p) => ({
+    ...p,
+    author: byId.get(String(p.author_id)) ?? null,
+  }));
+}
 
 const router = express.Router();
 
@@ -123,9 +159,10 @@ router.post("/images", (req, res, next) => {
 router.post("/publish", async (req, res, next) => {
   try {
     const author_id = getUserId(req);
+    const numericAuthorId = Number(author_id);
     const { caption = "", media, type = "reel" } = req.body;
 
-    if (!author_id) {
+    if (!author_id || !Number.isSafeInteger(numericAuthorId) || numericAuthorId <= 0) {
       return res.status(401).json({ error: "Unauthorized user." });
     }
 
@@ -141,6 +178,20 @@ router.post("/publish", async (req, res, next) => {
       media: normalizedMedia,
     });
 
+    try {
+      await prisma.profile.upsert({
+        where: { user_id: numericAuthorId },
+        update: { posts_count: { increment: 1 } },
+        create: { user_id: numericAuthorId, posts_count: 1 },
+      });
+    } catch (counterErr) {
+      await Post.deleteOne({ _id: post._id }).catch(() => {});
+      throw counterErr;
+    }
+
+    cache.delByPrefix("reels:");
+    cache.delByPrefix(`profile:${numericAuthorId}:`);
+    cache.delByPrefix(`user:${numericAuthorId}:`);
     return res.status(201).json(post);
   } catch (err) {
     return next(err);
@@ -149,11 +200,54 @@ router.post("/publish", async (req, res, next) => {
 
 router.get("/", async (req, res, next) => {
   try {
-    const filter = { is_deleted: false };
-    filter.type = req.query.type ? String(req.query.type) : "reel";
+    const { limit, error: limitError } = parseLimit(req.query.limit);
+    if (limitError) {
+      return res.status(400).json({ error: limitError });
+    }
 
-    const posts = await Post.find(filter).sort({ created_at: -1 });
-    return res.json(posts);
+    const { filter: cursorFilter, error: cursorError } = parseMongoCursor(req.query.cursor);
+    if (cursorError) {
+      return res.status(400).json({ error: cursorError });
+    }
+
+    const rawType = typeof req.query.type === "string" ? req.query.type.trim() : "";
+    const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+    const authorId = typeof req.query.author_id === "string" ? req.query.author_id.trim() : "";
+
+    const baseFilter = { is_deleted: false };
+    if (rawType && rawType !== "all") {
+      baseFilter.type = rawType;
+    }
+    if (authorId) {
+      baseFilter.author_id = authorId;
+    }
+    if (search) {
+      baseFilter.caption = { $regex: escapeRegex(search), $options: "i" };
+    }
+
+    const cacheKey = `reels:list:${rawType || "all"}:${authorId}:${search.toLowerCase()}:${limit}:${req.query.cursor ?? "start"}`;
+    const { value: payload, hit } = await cache.getOrSet(cacheKey, 20_000, async () => {
+      const queryFilter = cursorFilter ? { ...baseFilter, ...cursorFilter } : baseFilter;
+
+      const [rows, total] = await Promise.all([
+        Post.find(queryFilter).sort({ created_at: -1, _id: -1 }).limit(limit + 1).lean(),
+        Post.countDocuments(baseFilter),
+      ]);
+
+      const page = rows.slice(0, limit);
+      const last = page.at(-1);
+      const next_cursor = rows.length > limit && last ? encodeMongoCursor(last) : null;
+      const posts = await enrichPostsWithAuthors(page);
+
+      return {
+        posts,
+        total,
+        next_cursor,
+      };
+    });
+
+    res.set("X-Cache", hit ? "HIT" : "MISS");
+    return res.json(payload);
   } catch (err) {
     return next(err);
   }
@@ -161,10 +255,15 @@ router.get("/", async (req, res, next) => {
 
 router.get("/:id", async (req, res, next) => {
   try {
-    const post = await Post.findOne({ _id: req.params.id, is_deleted: false });
+    const cacheKey = `reels:item:${req.params.id}`;
+    const { value: post, hit } = await cache.getOrSet(cacheKey, 30_000, async () => {
+      return Post.findOne({ _id: req.params.id, is_deleted: false }).lean();
+    });
     if (!post) {
+      cache.del(cacheKey);
       return res.status(404).json({ error: "Post not found." });
     }
+    res.set("X-Cache", hit ? "HIT" : "MISS");
     return res.json(post);
   } catch (err) {
     return next(err);
@@ -188,6 +287,7 @@ router.patch("/:id", async (req, res, next) => {
     }
     post.updated_at = new Date();
     await post.save();
+    cache.delByPrefix("reels:");
 
     return res.json(post);
   } catch (err) {
@@ -210,6 +310,18 @@ router.delete("/:id", async (req, res, next) => {
     post.is_deleted = true;
     post.updated_at = new Date();
     await post.save();
+
+    const numericUserId = Number(userId);
+    if (Number.isSafeInteger(numericUserId) && numericUserId > 0) {
+      await prisma.profile.updateMany({
+        where: { user_id: numericUserId, posts_count: { gt: 0 } },
+        data: { posts_count: { decrement: 1 } },
+      });
+      cache.delByPrefix(`profile:${numericUserId}:`);
+      cache.delByPrefix(`user:${numericUserId}:`);
+    }
+
+    cache.delByPrefix("reels:");
 
     return res.status(204).send();
   } catch (err) {

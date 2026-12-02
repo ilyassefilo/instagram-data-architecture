@@ -10,6 +10,8 @@ const followSchema = new mongoose.Schema({
 
 // no double follow
 followSchema.index({ follower_id: 1, following_id: 1 }, { unique: true });
+followSchema.index({ following_id: 1, status: 1, created_at: -1, _id: -1 });
+followSchema.index({ follower_id: 1, status: 1, created_at: -1, _id: -1 });
 
 const Follow = mongoose.model("Follow", followSchema);
 

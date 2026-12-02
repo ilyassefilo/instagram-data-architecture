@@ -94,7 +94,7 @@ export default function Comments({ postId }) {
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState("");
   const requestLock = useRef(false);
-  const loginUrl = `/login?returnTo=${encodeURIComponent(`/posts/${postId}/comments`)}`;
+  const loginUrl = `/login?returnTo=${encodeURIComponent(`/posts/${postId}`)}`;
 
   useEffect(() => {
     const controller = new AbortController();

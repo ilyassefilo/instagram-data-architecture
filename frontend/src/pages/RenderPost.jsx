@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { BACKEND_URL } from "../constants/constants";
 import { decodeToken, getToken } from "../utils/tokenOp";
+import Comments from "../components/Comments";
 
 function buildPostEndpoint(urlInput) {
   if (!urlInput) return "";
@@ -35,6 +37,8 @@ function getLikesBaseUrl() {
 }
 
 export default function RenderPost({ url }) {
+  const { postId: routePostId } = useParams();
+  const effectiveUrl = url ?? routePostId;
   const token = getToken();
   const decoded = decodeToken();
   const currentUserId = String(decoded?.id ?? decoded?._id ?? "");
@@ -46,6 +50,7 @@ export default function RenderPost({ url }) {
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
   const [likeLoading, setLikeLoading] = useState(false);
+  const [showComments, setShowComments] = useState(true);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -55,7 +60,7 @@ export default function RenderPost({ url }) {
     const controller = new AbortController();
 
     const loadPostAuthorAndLikes = async () => {
-      const endpoint = buildPostEndpoint(url);
+      const endpoint = buildPostEndpoint(effectiveUrl);
 
       if (!endpoint) {
         if (isMounted && !controller.signal.aborted) {
@@ -182,7 +187,7 @@ export default function RenderPost({ url }) {
       isMounted = false;
       controller.abort();
     };
-  }, [url, token, currentUserId]);
+  }, [effectiveUrl, token, currentUserId]);
 
   const handleToggleLike = async () => {
     const postId = post?._id ?? post?.id;
@@ -279,11 +284,12 @@ export default function RenderPost({ url }) {
 
   const authorName = authorProfile?.username || `User #${post.author_id}`;
   const authorAvatar = authorProfile?.profile_picture_url || "";
+  const resolvedPostId = post._id ?? post.id;
 
   return (
-    <section className="w-[70%] h-screen bg-black mx-auto text-text-primary flex flex-col">
+    <section className="w-full max-w-3xl min-h-screen bg-black mx-auto text-text-primary flex flex-col md:pl-16">
       <header className="w-full flex items-center justify-between px-4 sm:px-8 py-4 border-b border-border bg-black">
-        <div className="flex items-center gap-3.5 min-w-0">
+        <Link to={`/profile/${post.author_id}`} className="flex items-center gap-3.5 min-w-0 hover:opacity-85 transition">
           <div className="w-10 h-10 rounded-full overflow-hidden bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
             {authorAvatar ? (
               <img
@@ -303,7 +309,7 @@ export default function RenderPost({ url }) {
               <p className="text-xs text-text-secondary truncate">{authorProfile.bio}</p>
             )}
           </div>
-        </div>
+        </Link>
 
         <span className="text-xs uppercase tracking-wider text-text-secondary shrink-0">
           {post.type || "post"}
@@ -396,6 +402,16 @@ export default function RenderPost({ url }) {
           <span className="text-sm font-semibold">
             {likesCount} {likesCount === 1 ? "like" : "likes"}
           </span>
+
+          {resolvedPostId && (
+            <button
+              type="button"
+              onClick={() => setShowComments((prev) => !prev)}
+              className="px-3.5 py-1.5 rounded-lg text-sm font-medium border bg-white/5 border-white/15 text-text-primary hover:bg-white/10 transition cursor-pointer"
+            >
+              {showComments ? "Hide Comments" : "Comments"}
+            </button>
+          )}
         </div>
 
         {error && <p className="text-xs text-red-400">{error}</p>}
@@ -413,6 +429,12 @@ export default function RenderPost({ url }) {
           </p>
         )}
       </footer>
+
+      {showComments && resolvedPostId && (
+        <div className="w-full px-4 sm:px-8 py-6 border-t border-border bg-bg-primary">
+          <Comments key={resolvedPostId} postId={String(resolvedPostId)} />
+        </div>
+      )}
     </section>
   );
 }

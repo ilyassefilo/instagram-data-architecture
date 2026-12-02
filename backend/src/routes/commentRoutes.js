@@ -5,6 +5,7 @@ import Post from "../models/posts.js";
 import Follow from "../models/follow.js";
 import prisma from "../config/db.sql.js";
 import authMiddleWare from "../middleware/authMiddleWare.js";
+import cache from "../utils/cache.js";
 
 const router = express.Router({ mergeParams: true });
 const publicAuthor = { id: true, username: true, profile_picture_url: true };
@@ -90,21 +91,26 @@ router.get("/", async (req, res) => {
       return res.status(400).json({ message: "Invalid comments cursor." });
     }
   }
-  const [rows, total] = await Promise.all([
-    Comment.find(filter).sort({ created_at: -1, _id: -1 }).limit(limit + 1).lean(),
-    Comment.countDocuments({ post_id: req.commentPost._id }),
-  ]);
-  const page = rows.slice(0, limit);
-  const last = page.at(-1);
-  const nextCursor = rows.length > limit ? Buffer.from(JSON.stringify({
-    id: String(last._id), date: last.created_at.toISOString(),
-  })).toString("base64url") : null;
-  const { _id, caption, media, type, author } = req.commentPost;
-  res.json({
-    post: { _id, caption, media, type, author },
-    viewer_id: req.commentViewerId ?? null,
-    comments: await presentComments(page, req.commentViewerId), total, next_cursor: nextCursor,
+  const cacheKey = `comments:${req.commentPost._id}:viewer:${req.commentViewerId ?? "anon"}:${limit}:${req.query.cursor ?? "start"}`;
+  const { value: payload, hit } = await cache.getOrSet(cacheKey, 15_000, async () => {
+    const [rows, total] = await Promise.all([
+      Comment.find(filter).sort({ created_at: -1, _id: -1 }).limit(limit + 1).lean(),
+      Comment.countDocuments({ post_id: req.commentPost._id }),
+    ]);
+    const page = rows.slice(0, limit);
+    const last = page.at(-1);
+    const nextCursor = rows.length > limit ? Buffer.from(JSON.stringify({
+      id: String(last._id), date: last.created_at.toISOString(),
+    })).toString("base64url") : null;
+    const { _id, caption, media, type, author } = req.commentPost;
+    return {
+      post: { _id, caption, media, type, author },
+      viewer_id: req.commentViewerId ?? null,
+      comments: await presentComments(page, req.commentViewerId), total, next_cursor: nextCursor,
+    };
   });
+  res.set("X-Cache", hit ? "HIT" : "MISS");
+  res.json(payload);
 });
 
 function validateText(req, res, next) {
@@ -119,6 +125,7 @@ router.post("/", validateText, async (req, res) => {
   const comment = await Comment.create({
     post_id: req.commentPost._id, author_id: String(req.commentViewerId), text: req.commentText,
   });
+  cache.delByPrefix(`comments:${req.commentPost._id}:`);
   const [result] = await presentComments([comment.toObject()], req.commentViewerId);
   res.status(201).json({ comment: result });
 });
@@ -141,6 +148,7 @@ router.patch("/:commentId", validateText, async (req, res) => {
     _id: req.commentId, post_id: req.commentPost._id, author_id: String(req.commentViewerId),
   }, { $set: { text: req.commentText } }, { returnDocument: "after", runValidators: true }).lean();
   if (!comment) return res.status(404).json({ message: "Comment not found." });
+  cache.delByPrefix(`comments:${req.commentPost._id}:`);
   const [result] = await presentComments([comment], req.commentViewerId);
   res.json({ comment: result });
 });
@@ -150,6 +158,7 @@ router.delete("/:commentId", async (req, res) => {
     _id: req.commentId, post_id: req.commentPost._id, author_id: String(req.commentViewerId),
   });
   if (!result.deletedCount) return res.status(404).json({ message: "Comment not found." });
+  cache.delByPrefix(`comments:${req.commentPost._id}:`);
   res.status(204).end();
 });
 

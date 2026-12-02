@@ -8,6 +8,7 @@ const likesSchema = new mongoose.Schema({
 
 // a user can like a post only once
 likesSchema.index({ post_id: 1, user_id: 1 }, { unique: true });
+likesSchema.index({ post_id: 1, created_at: -1, _id: -1 });
 
 const Like = mongoose.model("Like", likesSchema);
 

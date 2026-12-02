@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { IoLogoInstagram, IoMdHome } from "react-icons/io";
 import { BiSolidVideos } from "react-icons/bi";
-import { FaSearch } from "react-icons/fa";
+import { FaSearch, FaUserPlus } from "react-icons/fa";
 import { PiGearSixLight } from "react-icons/pi";
 import { CiSquarePlus } from "react-icons/ci";
 import { BACKEND_URL } from "../constants/constants";
@@ -11,6 +11,7 @@ import { decodeToken, getToken } from "../utils/tokenOp";
 const navItems = [
   { label: "Home", to: "/", icon: IoMdHome },
   { label: "Search", to: "/search", icon: FaSearch },
+  { label: "Discover", to: "/discover", icon: FaUserPlus },
   { label: "Reels", to: "/reels", icon: BiSolidVideos },
   { label: "Settings", to: "/settings", icon: PiGearSixLight },
 ];
@@ -25,7 +26,7 @@ const NavBar = ({ onOpenCreate, profile_url, profileUrl, collapsed }) => {
   const navigate = useNavigate();
   const token = getToken();
   const currentUserId = decodeToken()?.id;
-  const profilePath = currentUserId ? `/profile/${currentUserId}` : "/profile";
+  const profilePath = currentUserId ? `/profile/${currentUserId}` : "/login";
 
   const [hovered, setHovered] = useState(false);
 
