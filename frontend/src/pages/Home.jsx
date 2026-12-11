@@ -60,6 +60,9 @@ export default function Home() {
         setNextCursor(data.next_cursor ?? null);
       } catch (err) {
         setError(err.message || "Unable to load feed.");
+        if (err.message === "Invalid token") {
+          window.location.href = "/login";
+        }
       } finally {
         fetchingRef.current = false;
         setLoading(false);

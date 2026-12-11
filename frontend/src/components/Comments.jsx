@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { commentsRequest } from "../utils/commentsApi";
 import { getToken } from "../utils/tokenOp";
+import { BACKEND_URL } from "../constants/constants";
 
 const inputClass = "w-full rounded-lg border border-border bg-bg-secondary p-3 text-text-primary focus:outline-none focus:ring-2 focus:ring-button-primary";
 const buttonClass = "rounded-lg bg-button-primary px-4 py-2 font-medium text-white hover:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50";
@@ -37,7 +38,7 @@ function CommentItem({ comment, busy, onEdit, onDelete, canAct, draftKey }) {
     <li className="border-b border-border py-5" aria-label={`Comment by ${authorName}`}>
       <div className="flex items-start gap-3">
         {comment.author?.profile_picture_url ? (
-          <img src={comment.author.profile_picture_url} alt="" className="h-9 w-9 rounded-full object-cover" />
+          <img src={`${BACKEND_URL}${comment.author.profile_picture_url}`} alt="" className="h-9 w-9 rounded-full object-cover" />
         ) : <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg-tertiary">{authorName[0].toUpperCase()}</span>}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

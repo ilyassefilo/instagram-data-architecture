@@ -10,7 +10,7 @@ import RenderPost from "./pages/RenderPost";
 import Search from "./pages/Search";
 import Reels from "./pages/Reels";
 import Discover from "./pages/Discover";
-
+import ProtectedRoute from "./components/ProtectedRoutes";
 const LayoutNav = ({ children }) => {
   return (
     <>
@@ -24,33 +24,41 @@ const router = createBrowserRouter([
   {
     path: "/",
     element: (
-      <LayoutNav>
-        <Home />
-      </LayoutNav>
+      <ProtectedRoute>
+        <LayoutNav>
+          <Home />
+        </LayoutNav>
+      </ProtectedRoute>
     ),
   },
   {
     path: "/search",
     element: (
-      <LayoutNav>
-        <Search />
-      </LayoutNav>
+      <ProtectedRoute>
+        <LayoutNav>
+          <Search />
+        </LayoutNav>
+      </ProtectedRoute>
     ),
   },
   {
     path: "/discover",
     element: (
-      <LayoutNav>
-        <Discover />
-      </LayoutNav>
+      <ProtectedRoute>
+        <LayoutNav>
+          <Discover />
+        </LayoutNav>
+      </ProtectedRoute>
     ),
   },
   {
     path: "/reels",
     element: (
-      <LayoutNav>
-        <Reels />
-      </LayoutNav>
+      <ProtectedRoute>
+        <LayoutNav>
+          <Reels />
+        </LayoutNav>
+      </ProtectedRoute>
     ),
   },
   {
@@ -64,33 +72,41 @@ const router = createBrowserRouter([
   {
     path: "/settings",
     element: (
-      <LayoutNav>
-        <Settings />
-      </LayoutNav>
+      <ProtectedRoute>
+        <LayoutNav>
+          <Settings />
+        </LayoutNav>
+      </ProtectedRoute>
     ),
   },
   {
     path: "/profile/:id",
     element: (
-      <LayoutNav>
-        <Profile />
-      </LayoutNav>
+      <ProtectedRoute>
+        <LayoutNav>
+          <Profile />
+        </LayoutNav>
+      </ProtectedRoute>
     ),
   },
   {
     path: "/post",
     element: (
-      <LayoutNav>
-        <PostReel />
-      </LayoutNav>
+      <ProtectedRoute>
+        <LayoutNav>
+          <PostReel />
+        </LayoutNav>
+      </ProtectedRoute>
     ),
   },
   {
     path: "/posts/:postId",
     element: (
-      <LayoutNav>
-        <RenderPost />
-      </LayoutNav>
+      <ProtectedRoute>
+        <LayoutNav>
+          <RenderPost />
+        </LayoutNav>
+      </ProtectedRoute>
     ),
   },
 ]);

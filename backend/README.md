@@ -97,3 +97,6 @@ When checking a user's profile or details:
   - Returns `{ user, isFollowing, is_following, follow_status }` using the same accepted-follow check.
 - **`DELETE /users/:id/follow`** *(auth required)*:
   - Removes the follow relationship and decrements `followers_count` / `following_count` (clamped at `0`) when the removed follow had `status === "accepted"`.
+
+
+docker run -d --name instagram-redis -p 6379:6379 redis
